@@ -58,4 +58,19 @@ Godot 4.7 on PATH as `godot` (or set `GODOT=/path/to/godot`). Run from the repo 
   (`Career`, saved by `CareerStore`). Juice signals: `main.events` (`RunEvents`); never change `GapScorer` maths.
   Why: GapScorer is a 1:1 port and `tests/test_run_events.gd` replays it with and without the hooks.
 
+## New car checklist (garage customisation)
+`CarStyle.rig_for` derives every garage part from the model, so a new `CarCatalog` car needs **zero** lines in
+`car_style.gd` when its GLB follows the naming the Meshy/Blender pipelines already use:
+1. Body paint material named `Paint <Car>` (or `Wrap <Car>`). A baked colour texture is fine: its recolour
+   reference (median luminance where the body samples it) is measured at runtime. Light pixels of a textured
+   `Trim <Car>` take the paint too; dark trim stays baked.
+2. Rims named `Rim <colour>` (an optional `Rim Lip`; otherwise the wheel's `Steel` takes the lip glow).
+3. Run `TESTS_ONLY=car_style godot --headless --path . -s tests/run_tests.gd`: it builds every catalog car and
+   fails if one has no paint/rim surface or a part doesn't land.
+4. Look at it: `godot --path . --resolution 1280x720 res://tools/paint_sheet.tscn -- --out=<dir> --only=<id>`
+   (factory / Midnight Black / pink / wrap in the real garage), then `python3 tools/paint_sheet.py <dir> <png>`.
+5. Only if the exhaust flames or plate sit wrong (or the names differ), add ONE line to `CarStyle.RIG`
+   (keys documented there). `tools/probe_car_materials.gd -- --car=<id>` prints materials, areas and the rig.
+Why: rigs used to be hand-written for two cars, so the garage sold paint that did nothing on seven of nine cars.
+
 Learned something durable about this repo? Add one line here in your PR.
