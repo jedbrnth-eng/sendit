@@ -117,6 +117,10 @@ const MODELS := [
 	[M + "sedan_gorran.glb", 4.80, 1.85, 3, 1.00, 0, false],   # Grey-blue fifties saloon
 	[M + "sedan_hythe.glb", 4.10, 1.85, 3, 1.00, 0, false],   # Red seventies saloon
 	[M + "sedan_ilsley.glb", 4.70, 1.85, 3, 1.00, 0, false],   # Silver modern saloon
+	[M + "sedan_jarrow.glb", 4.20, 1.85, 3, 1.00, 0, false],   # White seventies box saloon
+	[M + "sedan_kenmore.glb", 4.60, 1.85, 3, 1.00, 0, false],   # Red seventies saloon with chrome
+	[M + "sedan_lunan.glb", 4.10, 1.85, 3, 1.00, 0, false],   # Turquoise seventies saloon
+	[M + "suv_nevis.glb", 4.20, 1.95, 3, 1.00, 0, false],   # Light blue boxy off-roader
 	# --- Meshy community cars (end) ---
 ]
 # Fictional paint pool: mostly the greys/whites/darks real traffic is, plus a few loud ones.

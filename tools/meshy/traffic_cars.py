@@ -138,6 +138,16 @@ CARS = {
     "sedan_hythe": {"slot": "t3_481", "desc": "Red seventies saloon", "length": 4.1, "blank": [F(-0.3, 0.22, 0.35, 0.52), F(-0.1, 0.03, 0.68, 0.8), R(-0.15, 0.21, 0.68, 0.8)]},
     "sedan_ilsley": {"slot": "t3_490", "desc": "Silver modern saloon", "length": 4.7, "blank": [F(-0.28, 0.19, 0.33, 0.55), F(-0.14, 0.03, 0.58, 0.74), R(-0.2, 0.29, 0.73, 0.92), R(-0.03, 0.12, 0.94, 1.07)], "lamps": {"head": [F(-0.95, -0.45, 0.62, 0.8), F(0.4, 0.9, 0.62, 0.8)]}},
     "police_sedan_check": {"slot": "t3_325", "desc": "Yellow and blue chequered patrol saloon", "length": 4.7, "tris": 22000, "police": True, "heat": 4, "blank": [F(-0.33, 0.22, 0.41, 0.6), F(-0.08, 0.02, 0.73, 0.82), R(-0.2, 0.32, 0.73, 0.91), R(-0.02, 0.1, 0.92, 1.0)]},
+    "sedan_jarrow": {"slot": "t3_504", "desc": "White seventies box saloon", "length": 4.2, "blank": [R(-0.2, 0.33, 0.76, 0.96)], "lamps": {"head": [F(-0.86, -0.59, 0.65, 0.83), F(0.51, 0.77, 0.65, 0.83)], "tail": [R(0.36, 0.8, 0.77, 0.95), R(-0.69, -0.25, 0.77, 0.95)]}},
+    "sedan_kenmore": {"slot": "t3_530", "desc": "Red seventies saloon with chrome", "length": 4.6, "blank": [F(-0.35, 0.27, 0.31, 0.47), R(-0.25, 0.36, 0.78, 0.95)]},
+    "sedan_lunan": {"slot": "t3_536", "desc": "Turquoise seventies saloon", "length": 4.1, "blank": [F(-0.35, 0.26, 0.43, 0.55), F(-0.06, 0.03, 0.73, 0.83), R(-0.14, 0.23, 0.69, 0.82)], "lamps": {"tail": [R(0.28, 0.78, 0.7, 0.81), R(-0.69, -0.19, 0.7, 0.81)]}},
+    "suv_maree": {"slot": "t3_543", "desc": "Red compact SUV", "length": 4.1, "tris": 22000, "blank": [R(-0.22, 0.3, 0.83, 0.99), R(-0.08, 0.08, 1.12, 1.28)], "drop": "white paper sticker baked into the windscreen; blanking it spills dark wedges onto the bonnet"},
+    "suv_nevis": {"slot": "t3_546", "desc": "Light blue boxy off-roader", "length": 4.2, "tris": 22000, "blank": [F(-0.1, 0.1, 0.88, 1.0)], "lamps": {"head": [F(-0.78, -0.41, 0.86, 1.03), F(0.32, 0.67, 0.86, 1.03)], "tail": [R(0.74, 0.9, 0.83, 1.14), R(-0.82, -0.65, 0.83, 1.14)]}},
+    "suv_orrick": {"slot": "t3_550", "desc": "Red crossover", "length": 4.6, "tris": 22000, "drop": "rear hatch decimates into white blotches with red sawtooth teeth; winged maker emblem on the grille"},
+    "suv_pentland": {"slot": "t3_551", "desc": "Pale blue compact crossover", "length": 4.4, "tris": 22000, "drop": "tail lamps decimate into white with red sawtooth shards; lettered grille strip"},
+    "suv_quoich": {"slot": "t3_561", "desc": "White compact crossover", "length": 4.3, "tris": 22000, "blank": [F(-0.31, 0.2, 0.59, 0.73), R(-0.12, 0.21, 0.56, 0.67)], "drop": "black smear stripe down the front door and fender"},
+    "suv_rannoch": {"slot": "t3_568", "desc": "White luxury SUV", "length": 4.9, "tris": 22000, "drop": "tail light bar decimates into red sawtooth shards over white"},
+    "police_sedan_trooper": {"slot": "t3_320", "desc": "White eighties state trooper sedan", "length": 5.3, "tris": 22000, "police": True, "heat": 3},
 }
 
 
