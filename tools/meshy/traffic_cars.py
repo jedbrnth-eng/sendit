@@ -117,7 +117,13 @@ CARS = {
     "fire_hadley": {"slot": "t3_89", "desc": "Red crew-cab brush fire truck", "length": 7.6, "tris": 30000, "wheel_r": 0.5, "width_scale": 0.88},
     "ambulance_ivo": {"slot": "t3_110", "desc": "White and red box ambulance", "length": 6.8, "tris": 28000, "wheel_r": 0.42, "width_scale": 0.86, "drop": "livery decimates into red smears with half-legible lettering on every side"},
     "fire_islay": {"slot": "t3_93", "desc": "Red rescue pumper", "length": 9.4, "tris": 32000, "wheel_r": 0.52, "drop": "white smears across the body sides and roof"},
-    "fire_jura": {"slot": "t3_52", "desc": "Blue and white fire engine", "length": 10.0, "tris": 32000, "wheel_r": 0.52, "width_scale": 0.85},
+    "fire_jura": {"slot": "t3_52", "desc": "Blue and white fire engine", "length": 10.0, "tris": 32000, "wheel_r": 0.52, "width_scale": 0.85, "axles": [-2.61, 2.78]},
+    "tanker_kelso": {"slot": "t3_151", "desc": "White water tanker truck", "length": 9.0, "tris": 30000, "wheel_r": 0.5, "width_scale": 0.75, "height_scale": 0.92},
+    "tanker_lomond": {"slot": "t3_158", "desc": "Blue tanker truck", "length": 9.0, "tris": 30000, "wheel_r": 0.5, "width_scale": 0.92, "height_scale": 0.96},
+    "flat_morven": {"slot": "t3_194", "desc": "Dark grey dropside truck", "length": 8.0, "tris": 30000, "wheel_r": 0.5, "width_scale": 0.74, "blank": [F(-0.22, 0.22, 1.45, 1.72), F(-0.36, 0.3, 0.32, 0.57)], "lamps": {"tail": [R(-0.95, -0.2, 1.12, 1.4), R(0.2, 0.95, 1.12, 1.4)]}},
+    "flat_nairn": {"slot": "t3_195", "desc": "White flatbed utility truck", "length": 7.0, "tris": 28000, "wheel_r": 0.42, "blank": [F(-0.38, 0.2, 1.08, 1.24), F(-0.3, 0.16, 0.47, 0.7), S(-2.8, -2.2, 0.95, 1.62, (0.9, 0.9, 0.9)), S(-3.15, -2.8, 0.5, 1.02, (0.9, 0.9, 0.9))]},
+    "flat_oban": {"slot": "t3_201", "desc": "White light dropside truck", "length": 6.2, "tris": 26000, "wheel_r": 0.38, "width_scale": 0.97},
+    "flat_pladda": {"slot": "t3_205", "desc": "Red stake-bed truck", "length": 8.0, "tris": 28000, "wheel_r": 0.5, "width_scale": 0.76, "height_scale": 0.86},
 }
 
 
@@ -151,6 +157,8 @@ CLASS = {
     "truck": {"width": 2.5, "weight": 1, "speed": 0.82, "lane": -1},
     "fire": {"width": 2.5, "weight": 1, "speed": 0.9, "lane": -1},
     "tow": {"width": 2.45, "weight": 1, "speed": 0.85, "lane": -1},
+    "flat": {"width": 2.4, "weight": 2, "speed": 0.85, "lane": -1},
+    "tanker": {"width": 2.5, "weight": 1, "speed": 0.82, "lane": -1},
 }
 
 

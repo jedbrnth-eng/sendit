@@ -16,7 +16,8 @@ const ALIASES := {"naga": "naga_xr"}
 ## Garage cars built from Meshy community models (CC0; tools/meshy/specs/<id>.py). Tests hold each one to
 ## the community budgets, credits and lamp rules (tests/test_meshy_community.gd, test_meshy_lamps.gd).
 const COMMUNITY := ["zenko", "okari", "halo", "vesper", "korra", "soren", "tama", "aeris", "rucker", "brawn", "vantor",
-	"maple", "raijin", "pyra", "argent", "blaze", "nocturn", "solano"]
+	"maple", "raijin", "pyra", "argent", "blaze", "nocturn", "solano",
+	"calder", "harlan", "orrin"]
 
 ## hitbox = collision half extents (x half width without mirrors, z half length), metres. It must
 ## cover the body measured from the mesh (CarModel body_half_width; tests/test_contacts_yaw.gd).
@@ -237,6 +238,33 @@ const VEHICLES := [
 		"scrape_crash_kmh": 31.0, "crash_keep": 1.00, "roll": 0.040,
 		"paints": {}, "coat": ["Paint Solano"], "signature": false, "engine": "v8",
 		"hood_cam": Vector3(0, 1.05, -1.00), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 1.00,
+	},
+	{
+		"id": "calder", "name": "CALDER 73", "tagline": "Seventies fastback coupe. Light, eager and honest.",
+		"model": "res://assets/cars/calder/calder.glb", "length": 4.40, "wheels": 4,
+		"hitbox": Vector2(1.18, 2.20),
+		"max_kmh": 292.0, "accel": 10.4, "steer_rate": 2.15, "brake_decel": 15.5,
+		"scrape_crash_kmh": 28.0, "crash_keep": 0.96, "roll": 0.070,
+		"paints": {}, "coat": ["Paint Calder"], "signature": false, "engine": "i6t",
+		"hood_cam": Vector3(0, 1.10, -0.90), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 1.10,
+	},
+	{
+		"id": "harlan", "name": "HARLAN HC", "tagline": "Widebody modern muscle coupe. Huge shove, heavy nose.",
+		"model": "res://assets/cars/harlan/harlan.glb", "length": 5.00, "wheels": 4,
+		"hitbox": Vector2(1.18, 2.50),
+		"max_kmh": 318.0, "accel": 10.9, "steer_rate": 1.75, "brake_decel": 16.5,
+		"scrape_crash_kmh": 38.0, "crash_keep": 1.16, "roll": 0.060,
+		"paints": {}, "coat": ["Paint Harlan"], "signature": false, "engine": "v8",
+		"hood_cam": Vector3(0, 1.15, -1.10), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 0.80,
+	},
+	{
+		"id": "orrin", "name": "ORRIN GT", "tagline": "Long-nosed grand tourer in gunmetal. Fast and planted.",
+		"model": "res://assets/cars/orrin/orrin.glb", "length": 4.70, "wheels": 4,
+		"hitbox": Vector2(1.18, 2.35),
+		"max_kmh": 330.0, "accel": 10.7, "steer_rate": 1.95, "brake_decel": 17.5,
+		"scrape_crash_kmh": 32.0, "crash_keep": 1.00, "roll": 0.040,
+		"paints": {}, "coat": ["Paint Orrin"], "signature": false, "engine": "v8",
+		"hood_cam": Vector3(0, 1.05, -1.00), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 0.98,
 	},
 ]
 
