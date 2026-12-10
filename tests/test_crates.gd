@@ -82,7 +82,7 @@ func test_whole_career_has_no_duplicates() -> void:
 				runner.check(int(it.price) > 0, "never a free level item")
 			elif r.kind == "car":
 				cars.append(r.id)
-			runner.check(not r.duplicate, "no duplicate grants along a normal career")
+			runner.check(not r.dupe, "no duplicate grants along a normal career")
 		runner.check(cars.size() == 8, "all 8 unlockable cars delivered (seed %d: %s)" % [seed, cars])
 		runner.check(p.crates.is_empty(), "every crate opened")
 
@@ -117,7 +117,7 @@ func test_bought_before_opening_converts_to_credits() -> void:
 	p.owned[c.id] = true  # bought in the garage before opening
 	var cr := p.credits
 	var r := Crates.grant(p, c)
-	runner.check(r.duplicate and r.kind == "credits", "duplicate -> credits")
+	runner.check(r.dupe and r.kind == "credits", "duplicate -> credits")
 	runner.check(p.credits == cr + Crates.duplicate_credits(UnlockCatalog.get_item(c.id)), "duplicate credits paid")
 
 
@@ -204,3 +204,21 @@ func test_fresh_profile_starts_without_crates() -> void:
 	var p := ProfileStore.load_from(_path("fresh"))
 	runner.check(p.crates.is_empty(), "new players earn crates by levelling, none at start")
 	runner.check(p.crate_seed > 0, "fresh crate seed")
+
+
+func test_touch_bars_offer_crates() -> void:
+	runner.check(TouchLayout.menu_buttons("title", false, 2)[0][2] == KEY_C, "title: CRATES button sends C")
+	runner.check(TouchLayout.menu_buttons("title").size() == 1, "no crates, no button")
+	var res := TouchLayout.menu_buttons("results", true, 1)
+	runner.check(res.size() == 4 and res[2][2] == KEY_C and res[3][0] == "RUN AGAIN", "results: OPEN CRATE before RUN AGAIN")
+	runner.check(TouchLayout.menu_buttons("garage", false, 3)[0][0] == "CRATES (3)", "garage: CRATES (n)")
+
+
+func test_demo_crates() -> void:
+	var p := _profile(8, XpCurve.total_for(9))
+	var car := CrateScreen.demo_crate(p, "car_kaze")
+	runner.check(car.kind == "car" and car.tier == "legendary" and int(car.level) == 5, "demo car crate")
+	var part := CrateScreen.demo_crate(p, "wheels_neon")
+	runner.check(part.kind == "part" and part.tier == "epic", "demo part crate")
+	var cr := CrateScreen.demo_crate(p, "credits")
+	runner.check(cr.kind == "credits" and int(cr.credits) > 0, "demo credits crate")

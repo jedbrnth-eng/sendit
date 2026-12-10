@@ -168,7 +168,7 @@ static func pending(p: Profile) -> int:
 
 
 ## Open the oldest crate: grant what it holds and remove it. Returns
-## {crate, kind, id, tier, credits, duplicate}; empty when there is nothing to open.
+## {crate, kind, id, tier, credits, dupe}; empty when there is nothing to open.
 ## Callers save the profile straight after, so a crash or quit mid-animation keeps the reward.
 static func open_next(p: Profile) -> Dictionary:
 	if p.crates.is_empty():
@@ -180,7 +180,7 @@ static func open_next(p: Profile) -> Dictionary:
 ## Apply one crate's contents to the profile (also used by the --crate-demo proof screen).
 static func grant(p: Profile, c: Dictionary) -> Dictionary:
 	var out := {"crate": c, "kind": String(c.kind), "id": String(c.id), "tier": String(c.tier),
-		"credits": int(c.credits), "duplicate": false}
+		"credits": int(c.credits), "dupe": false}
 	match String(c.kind):
 		"car":
 			p.owned[String(c.id)] = true
@@ -189,7 +189,7 @@ static func grant(p: Profile, c: Dictionary) -> Dictionary:
 			if it.is_empty() or p.owned.has(String(c.id)):
 				out.kind = "credits"
 				out.credits = duplicate_credits(it)
-				out.duplicate = true
+				out.dupe = true
 			else:
 				p.owned[String(c.id)] = true
 	if String(out.kind) == "credits":

@@ -207,7 +207,10 @@ func _build_bar() -> void:
 		_tap_all.set_anchors_preset(Control.PRESET_FULL_RECT)
 		_tap_all.pressed.connect(func(): _send("action", "ui_accept"))
 		_bar.add_child(_tap_all)
-	var items := TouchLayout.menu_buttons(ctx, can_replay)
+	var crates := 0  # level-up crates waiting (title / garage / results get an OPEN button)
+	if ctx in ["title", "garage", "results"] and not (results != null and is_instance_valid(results) and bool(results.get("assisted"))):
+		crates = ProfileStore.get_current().crates.size()
+	var items := TouchLayout.menu_buttons(ctx, can_replay, crates)
 	if items.is_empty():
 		return
 	var row := HBoxContainer.new()

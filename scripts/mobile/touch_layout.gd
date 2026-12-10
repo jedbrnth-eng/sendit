@@ -68,18 +68,22 @@ static func hit(zones: Dictionary, p: Vector2, grow := 16.0) -> String:
 
 ## Menu buttons per screen context: [label, kind, value]. kind "key" sends that physical key (the
 ## menu screens read raw keys, e.g. Q/E for garage tabs), "action" taps an input action.
-static func menu_buttons(ctx: String, can_replay := false) -> Array:
+## `crates` > 0 adds a button that opens the level-up crates (key C, read by main.gd / the garage).
+static func menu_buttons(ctx: String, can_replay := false, crates := 0) -> Array:
+	var crate_btn := ["CRATES (%d)" % crates, "key", KEY_C]
 	match ctx:
 		"title":
-			return [["SETTINGS", "action", "pause"]]
+			return ([crate_btn] if crates > 0 else []) + [["SETTINGS", "action", "pause"]]
 		"garage":
-			return [["BACK", "key", KEY_ESCAPE], ["‹ TAB", "key", KEY_Q], ["TAB ›", "key", KEY_E],
+			return ([crate_btn] if crates > 0 else []) + [["BACK", "key", KEY_ESCAPE], ["‹ TAB", "key", KEY_Q], ["TAB ›", "key", KEY_E],
 				["▲", "action", "ui_up"], ["▼", "action", "ui_down"], ["◀", "action", "steer_left"],
 				["▶", "action", "steer_right"], ["SELECT", "key", KEY_ENTER], ["DRIVE", "key", KEY_SPACE]]
 		"results":
 			var out := [["TITLE", "action", "pause"]]
 			if can_replay:
 				out.append(["REPLAY", "key", KEY_R])
+			if crates > 0:
+				out.append(["OPEN CRATE", "key", KEY_C])
 			out.append(["RUN AGAIN", "action", "ui_accept"])
 			return out
 		"replay":
