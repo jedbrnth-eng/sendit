@@ -182,3 +182,21 @@ func test_every_community_asset_has_its_own_credit_row() -> void:
 			continue
 		for b in BRANDS:
 			runner.check(not _has_word(row.split("|")[1], b), "credit title for %s has no '%s'" % [p, b])
+
+
+# Phones run these too (iOS port): every texture the community cars ship is at most 1024 px.
+func test_community_textures_fit_the_phone_budget() -> void:
+	var dirs: Array = ["res://assets/traffic/meshy_community/"]
+	for id in GARAGE:
+		dirs.append("res://assets/cars/%s/" % id)
+	var seen := 0
+	for d in dirs:
+		for f in DirAccess.get_files_at(d):
+			if f.get_extension() in ["jpg", "png"]:
+				var tex := load(d + f) as Texture2D
+				runner.check(tex != null, "%s%s loads" % [d, f])
+				if tex:
+					seen += 1
+					runner.check(tex.get_width() <= 1024 and tex.get_height() <= 1024,
+						"%s%s is %dx%d (<= 1024 px)" % [d, f, tex.get_width(), tex.get_height()])
+	runner.check(seen >= dirs.size(), "found the community textures (%d)" % seen)
