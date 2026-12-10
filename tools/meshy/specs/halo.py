@@ -35,10 +35,17 @@ HEAD = {"y_max": -1.75, "z": (0.52, 0.74), "ax": (0.48, 0.86)}
 TAIL = {"y_min": 1.95, "z": (0.55, 0.95), "ax": (0.2, 1.1)}
 GLASS = {"z_min": 0.85, "y": (-0.9, 1.0), "ax_max": 0.95, "max_up": 0.97}
 
+# Lamp boxes (car space, front -Y): the round headlights are dark lenses in white paint and the
+# tail lights are dark ovals (no red in the texture), so take the non-white faces in each box.
+HEAD_BOXES = [(-0.92, -0.45, -2.3, -1.6, 0.5, 0.8), (0.45, 0.92, -2.3, -1.6, 0.5, 0.8)]
+HEAD_PRED = lambda col, sat, mx: ~is_paint(col, sat, mx)  # noqa: E731
+TAIL_BOXES = [(-1.05, -0.5, 1.85, 2.3, 0.62, 0.92), (0.5, 1.05, 1.85, 2.3, 0.62, 0.92)]
+TAIL_PRED = lambda col, sat, mx: mx < 0.45  # noqa: E731
+
 REGIONS = [   # boxes: (a0, a1, z0, z1), a = x on the front/rear faces, y on the sides
     {"name": "nose_crest", "face": "-y", "box": (-0.1, 0.1, 0.5, 0.69), "mode": "all"},
     {"name": "front_plate", "face": "-y", "box": (-0.32, 0.32, 0.26, 0.42), "mode": "all"},
-    {"name": "tail_crest", "face": "+y", "box": (-0.11, 0.11, 0.7, 0.88), "mode": "all"},
+    {"name": "tail_crest", "face": "+y", "box": (-0.13, 0.13, 0.68, 0.95), "mode": "all", "min_dot": -0.1},
     {"name": "rear_plate_wordmark", "face": "+y", "box": (-0.3, 0.3, 0.38, 0.54), "mode": "all"},
 ]
 DECAL = None
