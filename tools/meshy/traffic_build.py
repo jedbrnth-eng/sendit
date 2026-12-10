@@ -258,6 +258,19 @@ if lamp.get("head"):
     head = in_boxes(lamp["head"]) & (nrm[:, 1] < -0.2)
 if lamp.get("tail"):
     tail = in_boxes(lamp["tail"]) & (nrm[:, 1] > 0.2)
+# Optional "body_diff": inside the boxes keep only faces whose texture clearly differs from the body
+# paint (median colour of the flanks), so a loose box lights the lens and not the paint around it.
+if lamp.get("body_diff") and (lamp.get("head") or lamp.get("tail")):
+    flank = (np.abs(nrm[:, 0]) > 0.7) & (z > H * 0.3) & (z < H * 0.6) & (np.abs(y) < L * 0.3)
+    body_c = np.median(col[flank], 0) if flank.any() else np.median(col, 0)
+    d = float(lamp["body_diff"])
+    differs = FS.agree(lambda c, sa, m: np.linalg.norm(c - body_c, axis=-1) > d, smp, 0.7)
+    # A lens the same colour as the paint (red tail on a red car) would vanish: keep the plain box then.
+    if lamp.get("head") and (head & differs).sum() >= 24:
+        head &= differs
+    if lamp.get("tail") and (tail & differs).sum() >= 24:
+        tail &= differs
+    print("REPORT body colour %s, lamp faces kept where they differ by > %.2f" % (np.round(body_c, 2), d))
 pairs = FS.face_pairs(me)
 min_lamp = lamp.get("min_area", 0.0006)       # m^2: smaller lit regions are specks, not lamps
 head = FS.keep_regions(head, pairs, area, min_lamp)

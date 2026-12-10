@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://psgbhpq458ef"
-path="res://.godot/imported/calyx.glb-5aad39386446d8f359d5c585be68b145.scn"
+uid="uid://y2y0ei7qhr1m"
+path="res://.godot/imported/coupe_nadia.glb-0b7cd0ef5b76acbdc21bf7374f732b4a.scn"
 
 [deps]
 
-source_file="res://assets/cars/calyx/calyx.glb"
-dest_files=["res://.godot/imported/calyx.glb-5aad39386446d8f359d5c585be68b145.scn"]
+source_file="res://assets/traffic/meshy_community/coupe_nadia.glb"
+dest_files=["res://.godot/imported/coupe_nadia.glb-0b7cd0ef5b76acbdc21bf7374f732b4a.scn"]
 
 [params]
 

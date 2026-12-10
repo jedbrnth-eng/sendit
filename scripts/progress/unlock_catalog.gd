@@ -43,7 +43,6 @@ const ITEMS := [
 	{"id": "car_halo", "slot": "car", "name": "HALO S", "level": 20, "price": 11000, "car": "halo"},
 	{"id": "car_vesper", "slot": "car", "name": "VESPER R", "level": 30, "price": 18000, "car": "vesper"},
 	# Meshy community car pack 2 (CC0, fictional names): fills the free levels up to 50.
-	{"id": "car_calyx", "slot": "car", "name": "CALYX GT", "level": 2, "price": 1500, "car": "calyx"},
 	{"id": "car_korra", "slot": "car", "name": "KORRA R4", "level": 4, "price": 2000, "car": "korra"},
 	{"id": "car_soren", "slot": "car", "name": "SOREN GT", "level": 6, "price": 3000, "car": "soren"},
 	{"id": "car_tama", "slot": "car", "name": "TAMA RR", "level": 8, "price": 4000, "car": "tama"},
@@ -51,6 +50,13 @@ const ITEMS := [
 	{"id": "car_vantor", "slot": "car", "name": "VANTOR GT", "level": 16, "price": 9000, "car": "vantor"},
 	{"id": "car_brawn", "slot": "car", "name": "BRAWN SR", "level": 22, "price": 12500, "car": "brawn"},
 	{"id": "car_aeris", "slot": "car", "name": "AERIS GT", "level": 35, "price": 21000, "car": "aeris"},
+	{"id": "car_maple", "slot": "car", "name": "MAPLE 76", "level": 9, "price": 4500, "car": "maple"},
+	{"id": "car_raijin", "slot": "car", "name": "RAIJIN", "level": 13, "price": 7000, "car": "raijin"},
+	{"id": "car_pyra", "slot": "car", "name": "PYRA SS", "level": 14, "price": 7500, "car": "pyra"},
+	{"id": "car_argent", "slot": "car", "name": "ARGENT 55", "level": 18, "price": 10000, "car": "argent"},
+	{"id": "car_blaze", "slot": "car", "name": "BLAZE SS", "level": 25, "price": 15000, "car": "blaze"},
+	{"id": "car_nocturn", "slot": "car", "name": "NOCTURN", "level": 28, "price": 17000, "car": "nocturn"},
+	{"id": "car_solano", "slot": "car", "name": "SOLANO GT", "level": 40, "price": 24000, "car": "solano"},
 	# --- paint colour ---
 	{"id": "paint_factory", "slot": "paint", "name": "Factory", "level": 1, "price": 0, "color": Color(0, 0, 0, 0)},
 	{"id": "paint_black", "slot": "paint", "name": "Midnight Black", "level": 1, "price": 400, "color": Color(0.012, 0.012, 0.016)},

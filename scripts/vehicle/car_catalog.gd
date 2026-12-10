@@ -15,7 +15,8 @@ const DEFAULT_ID := "voltage"
 const ALIASES := {"naga": "naga_xr"}
 ## Garage cars built from Meshy community models (CC0; tools/meshy/specs/<id>.py). Tests hold each one to
 ## the community budgets, credits and lamp rules (tests/test_meshy_community.gd, test_meshy_lamps.gd).
-const COMMUNITY := ["zenko", "okari", "halo", "vesper", "calyx", "korra", "soren", "tama", "aeris", "rucker", "brawn", "vantor"]
+const COMMUNITY := ["zenko", "okari", "halo", "vesper", "korra", "soren", "tama", "aeris", "rucker", "brawn", "vantor",
+	"maple", "raijin", "pyra", "argent", "blaze", "nocturn", "solano"]
 
 ## hitbox = collision half extents (x half width without mirrors, z half length), metres. It must
 ## cover the body measured from the mesh (CarModel body_half_width; tests/test_contacts_yaw.gd).
@@ -112,15 +113,6 @@ const VEHICLES := [
 	},
 	# --- Meshy community car pack 2 (CC0), same pipeline (tools/meshy/specs/<id>.py). Credits: CREDITS.md.
 	{
-		"id": "calyx", "name": "CALYX GT", "tagline": "Mid-engine concept coupe with a swept ducktail. Calm, quick, planted.",
-		"model": "res://assets/cars/calyx/calyx.glb", "length": 4.7, "wheels": 4,
-		"hitbox": Vector2(1.18, 2.35),
-		"max_kmh": 304.0, "accel": 9.8, "steer_rate": 1.95, "brake_decel": 16.5,
-		"scrape_crash_kmh": 30.0, "crash_keep": 1.0, "roll": 0.045,
-		"paints": {}, "coat": ["Paint Calyx"], "signature": false, "engine": "v8",
-		"hood_cam": Vector3(0, 1.08, -0.95), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 1.0,
-	},
-	{
 		"id": "korra", "name": "KORRA R4", "tagline": "Widebody rally-bred hot hatch on a tall wing. Punchy, grippy, tough.",
 		"model": "res://assets/cars/korra/korra.glb", "length": 4.10, "wheels": 4,
 		"hitbox": Vector2(1.18, 2.05),
@@ -182,6 +174,69 @@ const VEHICLES := [
 		"scrape_crash_kmh": 32.0, "crash_keep": 1.02, "roll": 0.045,
 		"paints": {}, "coat": ["Paint Vantor"], "signature": false, "engine": "i6t",
 		"hood_cam": Vector3(0, 1.10, -1.00), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 1.05,
+	},
+	{
+		"id": "maple", "name": "MAPLE 76", "tagline": "Seventies fastback coupe. Light and lively, a little loose.",
+		"model": "res://assets/cars/maple/maple.glb", "length": 4.35, "wheels": 4,
+		"hitbox": Vector2(1.18, 2.17),
+		"max_kmh": 282.0, "accel": 9.6, "steer_rate": 2.20, "brake_decel": 15.0,
+		"scrape_crash_kmh": 27.0, "crash_keep": 0.95, "roll": 0.075,
+		"paints": {}, "coat": ["Paint Maple"], "signature": false, "engine": "i6t",
+		"hood_cam": Vector3(0, 1.12, -0.90), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 1.15,
+	},
+	{
+		"id": "raijin", "name": "RAIJIN", "tagline": "Nineties twin-turbo coupe in race colours. Grippy and quick off the line.",
+		"model": "res://assets/cars/raijin/raijin.glb", "length": 4.55, "wheels": 4,
+		"hitbox": Vector2(1.18, 2.27),
+		"max_kmh": 298.0, "accel": 10.3, "steer_rate": 2.05, "brake_decel": 16.5,
+		"scrape_crash_kmh": 32.0, "crash_keep": 1.02, "roll": 0.050,
+		"paints": {}, "coat": ["Paint Raijin"], "signature": false, "engine": "i6t",
+		"hood_cam": Vector3(0, 1.12, -0.95), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 1.08,
+	},
+	{
+		"id": "pyra", "name": "PYRA SS", "tagline": "Late-sixties muscle coupe. Big torque, soft springs.",
+		"model": "res://assets/cars/pyra/pyra.glb", "length": 4.90, "wheels": 4,
+		"hitbox": Vector2(1.18, 2.45),
+		"max_kmh": 294.0, "accel": 10.5, "steer_rate": 1.70, "brake_decel": 15.0,
+		"scrape_crash_kmh": 37.0, "crash_keep": 1.14, "roll": 0.080,
+		"paints": {}, "coat": ["Paint Pyra"], "signature": false, "engine": "v8",
+		"hood_cam": Vector3(0, 1.15, -1.05), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 0.82,
+	},
+	{
+		"id": "argent", "name": "ARGENT 55", "tagline": "Fifties grand tourer. Long-legged and graceful, not a brawler.",
+		"model": "res://assets/cars/argent/argent.glb", "length": 4.50, "wheels": 4,
+		"hitbox": Vector2(1.18, 2.25),
+		"max_kmh": 300.0, "accel": 9.4, "steer_rate": 1.90, "brake_decel": 15.5,
+		"scrape_crash_kmh": 28.0, "crash_keep": 0.95, "roll": 0.060,
+		"paints": {}, "coat": ["Paint Argent"], "signature": false, "engine": "i6t",
+		"hood_cam": Vector3(0, 1.08, -0.95), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 0.95,
+	},
+	{
+		"id": "blaze", "name": "BLAZE SS", "tagline": "Widebody muscle on a tall wing. Mean, heavy, very fast.",
+		"model": "res://assets/cars/blaze/blaze.glb", "length": 4.85, "wheels": 4,
+		"hitbox": Vector2(1.18, 2.42),
+		"max_kmh": 318.0, "accel": 10.8, "steer_rate": 1.80, "brake_decel": 16.5,
+		"scrape_crash_kmh": 36.0, "crash_keep": 1.12, "roll": 0.055,
+		"paints": {}, "coat": ["Paint Blaze"], "signature": false, "engine": "v8",
+		"hood_cam": Vector3(0, 1.12, -1.05), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 0.84,
+	},
+	{
+		"id": "nocturn", "name": "NOCTURN", "tagline": "Long black late-sixties muscle coupe. Endless shove, bank-vault build.",
+		"model": "res://assets/cars/nocturn/nocturn.glb", "length": 5.20, "wheels": 4,
+		"hitbox": Vector2(1.18, 2.60),
+		"max_kmh": 320.0, "accel": 10.6, "steer_rate": 1.65, "brake_decel": 15.5,
+		"scrape_crash_kmh": 40.0, "crash_keep": 1.20, "roll": 0.070,
+		"paints": {}, "coat": ["Paint Nocturn"], "signature": false, "engine": "v8",
+		"hood_cam": Vector3(0, 1.12, -1.20), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 0.78,
+	},
+	{
+		"id": "solano", "name": "SOLANO GT", "tagline": "Front-engine grand tourer. Composed, stable, and very quick.",
+		"model": "res://assets/cars/solano/solano.glb", "length": 4.65, "wheels": 4,
+		"hitbox": Vector2(1.18, 2.33),
+		"max_kmh": 326.0, "accel": 10.3, "steer_rate": 1.90, "brake_decel": 17.5,
+		"scrape_crash_kmh": 31.0, "crash_keep": 1.00, "roll": 0.040,
+		"paints": {}, "coat": ["Paint Solano"], "signature": false, "engine": "v8",
+		"hood_cam": Vector3(0, 1.05, -1.00), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 1.00,
 	},
 ]
 

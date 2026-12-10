@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://csoaogc8uvy0m"
-path="res://.godot/imported/calyx_calyx_paint.jpg-c9879d85f996488b239314d49105047e.ctex"
+uid="uid://cx04d4q24x6vy"
+path="res://.godot/imported/coupe_mabry_CoupeMabry.jpg-42d61a960d7e47f86c9b9a7a168d1bf6.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "02d3a3e53deaa6d0d0854e9fda55f6f5"
+"md5": "dea13e43f7c0e525dd3a37cc66e64f04"
 }
 
 [deps]
 
-source_file="res://assets/cars/calyx/calyx_calyx_paint.jpg"
-dest_files=["res://.godot/imported/calyx_calyx_paint.jpg-c9879d85f996488b239314d49105047e.ctex"]
+source_file="res://assets/traffic/meshy_community/coupe_mabry_CoupeMabry.jpg"
+dest_files=["res://.godot/imported/coupe_mabry_CoupeMabry.jpg-42d61a960d7e47f86c9b9a7a168d1bf6.ctex"]
 
 [params]
 

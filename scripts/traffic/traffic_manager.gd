@@ -80,6 +80,18 @@ const MODELS := [
 	[M + "coupe_brisa.glb", 4.60, 1.85, 2, 1.05, 0, false],   # Blue 80s coupe
 	[M + "sedan_galen.glb", 5.40, 1.85, 3, 1.00, 0, false],   # Blue 70s sedan with a white roof
 	[M + "coupe_caro.glb", 4.30, 1.85, 2, 1.05, 0, false],   # White 80s hatch coupe
+	[M + "sedan_hollis.glb", 4.20, 1.85, 3, 1.00, 0, false],   # Olive 70s two-door saloon
+	[M + "coupe_jessa.glb", 4.40, 1.85, 2, 1.05, 0, false],   # White classic two-door coupe
+	[M + "coupe_kendal.glb", 4.30, 1.85, 2, 1.05, 0, false],   # Blue 70s sports coupe
+	[M + "coupe_mabry.glb", 4.75, 1.85, 2, 1.05, 0, false],   # Black 80s grand coupe
+	[M + "coupe_nadia.glb", 4.20, 1.85, 2, 1.05, 0, false],   # Dark green vintage coupe
+	[M + "sedan_quinlan.glb", 4.60, 1.85, 3, 1.00, 0, false],   # Bright blue lowered saloon
+	[M + "sedan_sable.glb", 3.80, 1.85, 3, 1.00, 0, false],   # Small 60s rear-engine saloon
+	[M + "wagon_wylde.glb", 4.30, 1.85, 2, 1.00, 0, false],   # Blue compact estate
+	[M + "suv_yarrow.glb", 4.80, 1.95, 3, 1.00, 0, false],   # Yellow off-road SUV
+	[M + "wagon_abner.glb", 5.00, 1.85, 2, 1.00, 0, false],   # White luxury estate
+	[M + "wagon_brede.glb", 4.20, 1.85, 2, 1.00, 0, false],   # White compact estate
+	[M + "mpv_harte.glb", 5.00, 1.95, 2, 0.95, 0, false],   # Maroon family minivan
 	# --- Meshy community cars (end) ---
 ]
 # Fictional paint pool: mostly the greys/whites/darks real traffic is, plus a few loud ones.
