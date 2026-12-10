@@ -27,7 +27,7 @@ import props as P  # noqa: E402
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 argv = sys.argv[sys.argv.index("--") + 1:]
 src, pid = argv[0], argv[1]
-row = P.PROPS[pid]
+row = P.PROPS[pid] if pid in P.PROPS else P.COMMUNITY[pid]  # COMMUNITY: CC0 downloads
 size, budget = Vector(row[1]), row[2]
 opts = P.ORIENT.get(pid, {})
 out = argv[argv.index("--out") + 1] if "--out" in argv else os.path.join(ROOT, "assets", "props", pid + ".glb")
@@ -61,7 +61,10 @@ import bmesh  # noqa: E402
 
 bm = bmesh.new()
 bm.from_mesh(me)
-bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
+# weld: a coarser merge (share of the model's size) joins the many tiny islands of scanned foliage so
+# the collapse can reach the budget at all.
+_span = max(max(v.co[a] for v in bm.verts) - min(v.co[a] for v in bm.verts) for a in range(3))
+bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=max(0.0005, opts.get("weld", 0.0) * _span))
 if opts.get("drop_below"):  # cut a baked ground plate: faces whose centre sits below this share of height
     zs = [v.co.z for v in bm.verts]
     cut = min(zs) + (max(zs) - min(zs)) * opts["drop_below"]
@@ -69,11 +72,14 @@ if opts.get("drop_below"):  # cut a baked ground plate: faces whose centre sits 
 bm.to_mesh(me)
 bm.free()
 tris = sum(len(p.vertices) - 2 for p in me.polygons)
-if tris > budget:
+low = tris
+for _ in range(4):  # many small islands (palm fronds) stall one collapse pass above the budget
+    if low <= budget:
+        break
     md = ob.modifiers.new("dec", "DECIMATE")
-    md.ratio = budget / tris * 0.98
+    md.ratio = budget / low * 0.98
     bpy.ops.object.modifier_apply(modifier="dec")
-low = sum(len(p.vertices) - 2 for p in me.polygons)
+    low = sum(len(p.vertices) - 2 for p in me.polygons)
 print("REPORT tris %d -> %d (budget %d)" % (tris, low, budget))
 
 # Scale (Blender x = width, z = height, y = length) and sit on the ground, centred.

@@ -20,7 +20,7 @@ const SIGNAL_PHASE := 5              # ...offset from the route-sign gantries (H
 const SIGNAL_Y := 6.4
 const FRONTAGE := ["bus_shelter", "moto_stand", "food_stall", "shrine", "tuktuk"]
 ## Half footprint (x across the road, z along it) once placed facing the road.
-const HE := {"palm": Vector2(1.7, 1.7), "bus_shelter": Vector2(0.8, 1.8), "moto_stand": Vector2(1.3, 1.6),
+const HE := {"palm": Vector2(1.7, 1.7), "oak": Vector2(2.6, 2.6), "bus_shelter": Vector2(0.8, 1.8), "moto_stand": Vector2(1.3, 1.6),
 	"food_stall": Vector2(1.0, 1.3), "shrine": Vector2(0.55, 0.55), "tuktuk": Vector2(0.7, 1.45),
 	"neon": Vector2(0.3, 1.7), "pier": Vector2(4.5, 1.3), "signal_head": Vector2(0.6, 0.5)}
 ## Generic shop words (Thai + English), no names or brands.
@@ -32,7 +32,7 @@ const FONT := "res://assets/fonts/ChakraPetch-Bold.ttf"
 ## Visibility range per prop (m from the camera; 0 = always drawn). The verge props are small and
 ## sit beside the road, so past a few hundred metres they are a few pixels but still draw calls;
 ## piers and the gantry heads are big and stay. Neon signs use NEON_VIS_END.
-const VIS_END := {"palm": 350.0, "bus_shelter": 350.0, "moto_stand": 350.0, "food_stall": 350.0,
+const VIS_END := {"palm": 350.0, "oak": 350.0, "bus_shelter": 350.0, "moto_stand": 350.0, "food_stall": 350.0,
 	"shrine": 350.0, "tuktuk": 350.0}
 const NEON_VIS_END := 500.0
 ## Frontage that carries its own lamp at night (fluorescent tube, stall bulb, shrine candles):
@@ -63,8 +63,13 @@ static func layout(index: int, seed_v: int) -> Array:
 	var W := RoadSpec.outer_edge()
 	var z0 := -index * RoadSpec.CHUNK_LEN
 	var slot_len := RoadSpec.CHUNK_LEN / SLOTS
+	# WorldScenery set pieces own their chunks: no frontage in tunnels, on the bridge or at the
+	# toll plaza, and none on our side of a construction zone.
+	var zone := WorldScenery.zone_for(index)
 	for side: float in [-1.0, 1.0]:
 		var r := _rng(seed_v, index, 1 if side > 0 else 2)
+		if zone in ["tunnel", "bridge", "toll"] or (zone == "works" and side > 0.0):
+			continue
 		for s in SLOTS:
 			var zc := z0 - slot_len * (s + 0.5)
 			var roll := r.randf()
@@ -72,7 +77,10 @@ static func layout(index: int, seed_v: int) -> Array:
 			var x := side * (W + r.randf_range(NEAR.x, NEAR.y))
 			var face := PI * 0.5 * side  # front (-Z) turned toward the road
 			if roll < 0.42:
-				out.append(_it("palm", x, z, r.randf_range(-PI, PI)))
+				if r.randf() < 0.3:  # broadleaf street tree (Meshy community), set back a little
+					out.append(_it("oak", side * (W + r.randf_range(5.5, 9.0)), z, r.randf_range(-PI, PI)))
+				else:
+					out.append(_it("palm", x, z, r.randf_range(-PI, PI)))
 			elif roll < 0.72:
 				var id: String = FRONTAGE[r.randi_range(0, FRONTAGE.size() - 1)]
 				var fx := side * (W + NEAR.x + 1.6)
@@ -89,6 +97,8 @@ static func layout(index: int, seed_v: int) -> Array:
 				out.append(it)
 	# Unfinished elevated expressway: bare piers on the far side, same spacing everywhere.
 	var pz := ceilf(-z0 / PIER_EVERY) * PIER_EVERY
+	if zone in ["tunnel", "bridge"]:
+		pz = INF
 	while pz < -z0 + RoadSpec.CHUNK_LEN:
 		out.append(_it("pier", -(W + PIER_X), -pz, 0.0))  # crossbeam across the expressway
 		pz += PIER_EVERY
