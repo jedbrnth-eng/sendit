@@ -70,6 +70,7 @@ func flash(big: String, small: String) -> void:
 func _process(delta: float) -> void:
 	var hud = runner.main.get("hud") if runner and runner.main else null
 	visible = hud == null or bool(hud.visible)
+	MobileSafeArea.inset(_root, get_viewport())  # phones: clear of the notch, like the main HUD
 	if runner == null:
 		return
 	_line.text = objective_text()

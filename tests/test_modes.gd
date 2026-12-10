@@ -194,3 +194,32 @@ func test_police_escape_roadblocks_escalate() -> void:
 		retry += 0.1
 	runner.check(retry <= PoliceEscape.RETRY_S + 0.15 and pe3.roadblocks == 1, "a roadblock that could not form retries in 2 s (%.1f)" % retry)
 	runner.check(PoliceEscape.survive_bonus(3) > PoliceEscape.survive_bonus(0), "survival pays more per wave")
+
+
+## Integration fix: the results header and the wreck counters follow the mode.
+func test_results_header_and_wreck_counters_follow_the_mode() -> void:
+	runner.check(ResultsScreen.header_text("time", "police") == "SURVIVED", "Police Escape survived")
+	runner.check(ResultsScreen.header_text("time", "endless") == "TIME UP", "endless time up")
+	runner.check(ResultsScreen.header_text("time", "daily") == "TIME UP", "daily time up")
+	runner.check(ResultsScreen.header_text("time", "time") == "OUT OF TIME", "time attack")
+	runner.check(ResultsScreen.header_text("time", "zen") == "CRUISE OVER", "zen")
+	runner.check(ResultsScreen.header_text("wrecks", "police") == "WRECKED OUT", "wrecked out wins")
+	runner.check(ResultsScreen.header_text("busted", "police") == "BUSTED", "busted wins")
+	runner.check(not Hud.show_wreck_pips(GameModes.session_wrecks("zen")), "Zen: no WRECKS LEFT pips")
+	for m in ["endless", "police", "time", "daily"]:
+		runner.check(Hud.show_wreck_pips(GameModes.session_wrecks(m)), "%s: wreck pips" % m)
+
+
+## Phone results: the side columns follow the safe area (desktop keeps 44 / 1356).
+func test_results_columns_follow_the_safe_area() -> void:
+	var desk := Rect2(0, 0, 1920, 1080)
+	runner.check(ModeResults.column_x(desk, false) == 44.0 and ModeResults.column_x(desk, true) == 1356.0,
+		"desktop columns unchanged")
+	var vp := Vector2(2868.0 * 1080.0 / 1320.0, 1080)
+	var safe := MobileSafeArea.from_insets(vp, "145,0,145,26")
+	var l := ModeResults.column_x(safe, false)
+	var r := ModeResults.column_x(safe, true)
+	runner.check(l >= safe.position.x and r + ModeResults.COL_W <= safe.end.x, "phone: both columns in the safe area")
+	# The big score (168 px, ~4 digits + comma, ~560 px wide) is centred; the columns must clear it.
+	var cx := vp.x * 0.5
+	runner.check(l + ModeResults.COL_W < cx - 300.0 and r > cx + 300.0, "phone: columns clear the centred score")

@@ -263,13 +263,20 @@ func _process(delta: float) -> void:
 	_hint.modulate.a = 1.0 if session == null or session.state != RunSession.State.RUNNING else maxf(0.0, _hint.modulate.a - delta * 0.15)
 
 
+## WRECKS LEFT pips only for a run that can wreck out (pure): Zen's unlimited wrecks hide them.
+static func show_wreck_pips(max_wrecks: int) -> bool:
+	return max_wrecks > 0 and max_wrecks <= 3
+
+
 func _update_clock() -> void:
 	var running := session != null and session.state != RunSession.State.ATTRACT
 	_clock.visible = running
 	_clock_cap.visible = running
-	_pips_cap.visible = running
+	# Zen Cruise (no wreck limit): no WRECKS LEFT pips at all.
+	var pips := running and show_wreck_pips(session.max_wrecks)
+	_pips_cap.visible = pips
 	for i in _pips.size():
-		_pips[i].visible = running
+		_pips[i].visible = pips
 		if running:
 			_pips[i].color = Color(1, 1, 1, 0.85) if i < session.wrecks_left() else Color(RED, 0.9)
 	if not running:

@@ -14,6 +14,7 @@ const SEMI := "res://assets/fonts/ChakraPetch-SemiBold.ttf"
 const GOLD := Color(1.0, 0.82, 0.35)
 const LIME := Color(0.55, 1.0, 0.2)
 const COL_W := 520.0
+const EDGE := 44.0           # gap from the (safe) screen edge to each column
 
 var settled := {}            # Career.settle() result
 var extra := {}              # ModeRunner.extra_stats()
@@ -22,6 +23,7 @@ var assisted := false
 var _display: Font
 var _body: Font
 var _semi: Font
+var _safe := Rect2(0, 0, 1920, 1080)   # the viewport's safe area: columns hug its edges
 
 
 func _ready() -> void:
@@ -30,6 +32,8 @@ func _ready() -> void:
 	_display = load(DISPLAY)
 	_body = load(BODY)
 	_semi = load(SEMI)
+	if get_viewport():
+		_safe = MobileSafeArea.rect(get_viewport())
 	_build_contracts()
 	_build_mode()
 	modulate.a = 0.0
@@ -39,7 +43,7 @@ func _ready() -> void:
 
 
 func _build_contracts() -> void:
-	var x := 44.0
+	var x := column_x(_safe, false)
 	var cap := _label(_body, 22, Color(1, 1, 1, 0.6))
 	cap.text = "CONTRACTS"
 	_place(cap, x, 120, COL_W, 30)
@@ -64,7 +68,7 @@ func _build_contracts() -> void:
 
 
 func _build_mode() -> void:
-	var x := 1920.0 - 44.0 - COL_W
+	var x := column_x(_safe, true)
 	var mode := String(settled.get("mode", extra.get("mode", GameModes.DEFAULT)))
 	var d := GameModes.def(mode)
 	var col: Color = d.color
@@ -116,8 +120,16 @@ func _build_mode() -> void:
 		n.text = String(a[1])
 		_place(n, x + 78, y + 2, COL_W - 78, 32)
 		var dl := _label(_semi, 20, Color(1, 1, 1, 0.7))
+		# Long descriptions used to run off the right screen edge: the reward goes on the name row
+		# (right-aligned) and the description trims with an ellipsis inside the column.
+		dl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		dl.clip_text = true
 		if on:
-			dl.text = "%s   +%d XP  +%d CR" % [String(a[2]), Achievements.xp_for(a[0]), Achievements.credits_for(a[0])]
+			dl.text = String(a[2])
+			var rw := _label(_semi, 20, GOLD)
+			rw.text = "+%d XP  +%d CR" % [Achievements.xp_for(a[0]), Achievements.credits_for(a[0])]
+			rw.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			_place(rw, x + 78, y + 6, COL_W - 78, 28)
 		else:
 			dl.text = "%s   ·   %d%%" % [String(a[2]), int(round(Achievements.fraction(a, profile.career.totals) * 100.0))]
 		_place(dl, x + 78, y + 34, COL_W - 78, 28)
@@ -167,6 +179,13 @@ static func mode_lines(mode: String, s: Dictionary, ex: Dictionary) -> Array:
 			if streak > 0:
 				out.append(["STREAK  %d DAY%s" % [streak, "" if streak == 1 else "S"], false])
 	return out
+
+
+## Left edge of the contracts (left) or mode (right) column, in viewport units (pure): inside the
+## safe area and against its edge, so a 19.5:9 phone keeps the columns out of the notch and clear
+## of the centred score instead of where a 1920-wide screen would put them.
+static func column_x(safe: Rect2, right: bool) -> float:
+	return safe.end.x - EDGE - COL_W if right else safe.position.x + EDGE
 
 
 func _place(c: Control, x: float, y: float, w: float, h: float) -> void:

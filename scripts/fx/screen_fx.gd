@@ -5,36 +5,42 @@
 class_name ScreenFx extends CanvasLayer
 ## Screen-space juice between the speed post pass (layer -1) and the HUD:
 ##   * a screen-edge flash in the live combo's heat colour on every scored gap
-##   * police lights washing red/blue in from the screen edges while a cop is close in a pursuit
+##   * the police lights: red/blue strobing in from every screen edge while a cop is close (the only
+##     police screen effect: PursuitHud draws none), in step with the light bars (LightBar.strobe)
 ##   * slow-mo: a white hit flash and letterbox bars that slide in and out
 ##   * world-anchored score pop-ups ("+250") that float up off the car you just passed
-## One ColorRect + one small shader for the edge and wash, a few Labels for the pop-ups.
+## One full-screen ColorRect + one small shader for the edge, lights and hit (hidden when all three
+## are off, so it costs no fill on phones), a few Labels for the pop-ups.
 
 const BODY := "res://assets/fonts/ChakraPetch-Bold.ttf"
 const DISPLAY := "res://assets/fonts/RussoOne-Regular.ttf"
 const MAX_POPS := 6
+const GLOW := 0.3                 # police lights between flashes (share of full)
+const POP_PAD_CLEAR := 380.0      # touch: pop-ups stay this far above the bottom (the pads' row)
 const SHADER := """
 shader_type canvas_item;
 uniform vec4 tint : source_color = vec4(1.0, 0.82, 0.35, 1.0);
 uniform float amount = 0.0;      // combo edge flash 0..1
-uniform float wash = 0.0;        // police wash 0..1
-uniform float phase = 0.0;       // police strobe phase (radians)
+uniform float red = 0.0;         // police light: red strobe x wash strength 0..1 (LightBar.strobe)
+uniform float blue = 0.0;        // police light: blue strobe x wash strength 0..1
 uniform float hit = 0.0;         // slow-mo white hit 0..1
 void fragment() {
+	float aspect = SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x;
 	vec2 d = (UV - 0.5) * vec2(1.78, 1.0);
 	float e = smoothstep(0.68, 1.1, length(d) * 1.1);
 	vec3 col = tint.rgb * amount * e;
 	float a = amount * e;
-	// Police: red floods in from the left, blue from the right, swapping on a double-flash strobe.
-	float s = step(0.0, sin(phase)) * (0.6 + 0.4 * step(0.0, sin(phase * 4.0)));
-	float l = smoothstep(0.45, 0.0, UV.x) * s;
-	float r = smoothstep(0.55, 1.0, UV.x) * (1.0 - s);
-	float top = smoothstep(0.35, 0.0, UV.y) * 0.5;
-	vec3 red = vec3(1.0, 0.08, 0.12);
-	vec3 blue = vec3(0.1, 0.35, 1.0);
-	vec3 pc = red * (l + top * s) + blue * (r + top * (1.0 - s));
-	float pa = wash * clamp(l + r + top, 0.0, 1.0) * 0.32;
-	col += pc * wash * 0.32;
+	// Police lights: one frame of light on every screen edge, sized in screen heights so 16:9
+	// desktop, 19.5:9 phones and 4:3 iPads all get the same band (no aspect assumed); red washes
+	// in from the left half, blue from the right, flashing in step with the cop cars' light bars.
+	float dist = min(min(UV.x, 1.0 - UV.x) * aspect, min(UV.y, 1.0 - UV.y));
+	float frame = pow(1.0 - smoothstep(0.0, 0.34, dist), 1.6);
+	float side = smoothstep(0.32, 0.0, min(UV.x, 1.0 - UV.x) * aspect / max(aspect, 1.0)) * 0.35;
+	float pe = clamp(frame + side, 0.0, 1.0);
+	float r = red * (1.0 - smoothstep(0.3, 0.7, UV.x));
+	float b = blue * smoothstep(0.3, 0.7, UV.x);
+	float pa = pe * max(r, b) * 0.7;
+	col += (vec3(1.0, 0.08, 0.1) * r + vec3(0.15, 0.35, 1.0) * b) / max(r + b, 0.001) * pa;
 	a += pa;
 	col += vec3(1.0) * hit;
 	a += hit;
@@ -46,7 +52,8 @@ var _mat: ShaderMaterial
 var _amount := 0.0
 var _wash := 0.0
 var _wash_target := 0.0
-var _phase := 0.0
+var _t := 0.0                     # police strobe clock (real seconds)
+var _rect: ColorRect
 var _hit := 0.0
 var _bars: Array[ColorRect] = []
 var _bar_k := 0.0
@@ -54,11 +61,13 @@ var _bar_target := 0.0
 var _pops: Control
 var _body: Font
 var _display: Font
+var _touch := false
 var pops_shown := 0               # world pop-ups spawned (proof logs / tests)
 
 
 func _ready() -> void:
 	layer = 0
+	_touch = TouchControls.wanted()
 	_body = load(BODY)
 	_display = load(DISPLAY)
 	var rect := ColorRect.new()
@@ -69,7 +78,10 @@ func _ready() -> void:
 	_mat = ShaderMaterial.new()
 	_mat.shader = sh
 	rect.material = _mat
-	add_child(rect)
+	rect.name = "EdgeLights"
+	rect.visible = false
+	add_child(rect)  # a direct child of the layer: never inset to the safe area, edge to edge
+	_rect = rect
 	for top in [true, false]:
 		var b := ColorRect.new()
 		b.color = Color(0, 0, 0, 0.92)
@@ -92,7 +104,7 @@ func combo_flash(color: Color, strength: float) -> void:
 	_amount = maxf(_amount, clampf(strength, 0.0, 1.0))
 
 
-## Police wash target 0..1 (eases toward it).
+## Police lights target 0..1 (eases toward it). Off with Settings > GAME FEEL > FLASH.
 func set_wash(strength: float) -> void:
 	_wash_target = strength if FxConfig.flash else 0.0
 
@@ -138,22 +150,43 @@ func _place_pop(l: Label, cam: Camera3D) -> void:
 	var p := cam.unproject_position(wp + Vector3(0, 1.4 + age * 1.6, 0))
 	# Keep it on screen: a car passed at the edge still shows its points.
 	var vs := get_viewport().get_visible_rect().size
-	p.x = clampf(p.x, l.size.x * 0.6, vs.x - l.size.x * 0.6)
-	p.y = clampf(p.y, l.size.y + 160.0, vs.y - l.size.y)
+	var area := Rect2(Vector2.ZERO, vs)
+	var bottom := vs.y - l.size.y
+	if _touch:  # phones: inside the safe area and above the touch pads
+		area = MobileSafeArea.rect(get_viewport())
+		bottom = area.end.y - POP_PAD_CLEAR
+	p.x = clampf(p.x, area.position.x + l.size.x * 0.6, area.end.x - l.size.x * 0.6)
+	p.y = clampf(p.y, l.size.y + 160.0, bottom)
 	l.position = p - l.size * 0.5 - Vector2(0, age * 90.0)
+
+
+## Is the full-screen pass drawing anything this frame? (Hidden otherwise: no fill cost.)
+func lights_on() -> bool:
+	return _amount > 0.002 or _wash > 0.002 or _hit > 0.002
+
+
+## Current police light strength 0..1 (tests / proof logs).
+func wash() -> float:
+	return _wash
 
 
 func _process(delta: float) -> void:
 	var real := delta / maxf(Engine.time_scale, 0.05)  # fades run in real time through slow-mo
 	_amount = maxf(0.0, _amount - real * 2.2)
 	_wash = lerpf(_wash, _wash_target, clampf(real * 3.0, 0.0, 1.0))
-	_phase += real * TAU * 2.2
+	if _wash < 0.002 and _wash_target == 0.0:
+		_wash = 0.0
+	_t += real
 	_hit = maxf(0.0, _hit - real * 2.0)
 	_mat.set_shader_parameter("amount", _amount)
-	_mat.set_shader_parameter("wash", _wash)
-	_mat.set_shader_parameter("phase", _phase)
+	# A steady glow under the light-bar flashes, so the wash never blinks fully off between them.
+	_mat.set_shader_parameter("red", _wash * maxf(LightBar.strobe(0, _t), GLOW))
+	_mat.set_shader_parameter("blue", _wash * maxf(LightBar.strobe(1, _t), GLOW))
 	_mat.set_shader_parameter("hit", _hit)
+	_rect.visible = lights_on()
 	_bar_k = move_toward(_bar_k, _bar_target, real * 5.0)
+	if get_viewport() == null:
+		return
 	var vs := get_viewport().get_visible_rect().size
 	for i in _bars.size():
 		var b := _bars[i]
