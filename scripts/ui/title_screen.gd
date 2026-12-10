@@ -88,11 +88,18 @@ func _ready() -> void:
 			(c as Label).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			(c as Label).size_flags_vertical = Control.SIZE_FILL
 
+	if TouchControls.wanted():
+		p1.text = "TAP TO START"
+		p2.visible = false
+		a.visible = false
+
 	_build_progress(root, display, body, semi)
 	_build_notice(root, semi)
 
 	var keys := _label(root, body, 22, Color(1, 1, 1, 0.6))
 	keys.text = "W/S  THROTTLE · BRAKE      A/D  STEER      C  CAMERA      R  RESTART      F11  FULLSCREEN      ESC  SETTINGS · QUIT"
+	if TouchControls.wanted():
+		keys.text = "LEFT THUMB  STEER      RIGHT THUMB  GAS · BRAKE      II  PAUSE"
 	_place(keys, Control.PRESET_BOTTOM_LEFT, 152, -84, 1300, 34)
 	var ver := _label(root, body, 22, Color(PINK, 0.9))
 	ver.text = AppInfo.version_label()

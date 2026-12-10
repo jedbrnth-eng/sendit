@@ -116,6 +116,10 @@ func _ready() -> void:
 	pursuit_hud = PursuitHud.new()
 	add_child(pursuit_hud)
 	pursuit_hud.bind(police, session)
+	if TouchControls.wanted():  # phones/tablets, or --touch: on-screen pads + menu buttons
+		var tc := TouchControls.new()
+		tc.main = self
+		add_child(tc)
 	audio = CarAudio.new()
 	audio.player = player
 	audio.traffic = traffic
@@ -369,7 +373,9 @@ func _on_escaped(bonus: int) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if is_instance_valid(_menu):
 		return  # the open menu owns input
-	var pressed: bool = (e is InputEventKey and e.pressed and not e.echo) or (e is InputEventJoypadButton and e.pressed)
+	# InputEventAction: taps from the touch overlay (scripts/mobile/touch_controls.gd).
+	var pressed: bool = (e is InputEventKey and e.pressed and not e.echo) or (e is InputEventJoypadButton and e.pressed) \
+		or (e is InputEventAction and e.pressed)
 	if not pressed:
 		return
 	match screen:
