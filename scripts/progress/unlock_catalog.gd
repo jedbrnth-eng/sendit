@@ -37,6 +37,11 @@ const ITEMS := [
 	{"id": "car_kaze", "slot": "car", "name": "KAZE RT", "level": 5, "price": 2500, "car": "kaze"},
 	{"id": "car_kaiju", "slot": "car", "name": "KAIJU R", "level": 10, "price": 5000, "car": "kaiju"},
 	{"id": "car_rotor", "slot": "car", "name": "ROTOR FX", "level": 15, "price": 8000, "car": "rotor"},
+	# Meshy community cars (CC0, fictional names): spread over the mid and late levels.
+	{"id": "car_zenko", "slot": "car", "name": "ZENKO R3", "level": 7, "price": 3500, "car": "zenko"},
+	{"id": "car_okari", "slot": "car", "name": "OKARI GT", "level": 12, "price": 6500, "car": "okari"},
+	{"id": "car_halo", "slot": "car", "name": "HALO S", "level": 20, "price": 11000, "car": "halo"},
+	{"id": "car_vesper", "slot": "car", "name": "VESPER R", "level": 30, "price": 18000, "car": "vesper"},
 	# --- paint colour ---
 	{"id": "paint_factory", "slot": "paint", "name": "Factory", "level": 1, "price": 0, "color": Color(0, 0, 0, 0)},
 	{"id": "paint_black", "slot": "paint", "name": "Midnight Black", "level": 1, "price": 400, "color": Color(0.012, 0.012, 0.016)},

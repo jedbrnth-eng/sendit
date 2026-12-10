@@ -124,7 +124,10 @@ def main(work, debug=False):
         has_decal = face in ("-x", "+x") and getattr(S, "DECAL", None)
         if not regs and not has_decal and not debug:
             continue
-        sel = cover & ((nrm @ np.array(face_dir(face), np.float32)) > 0.3)
+        # A region may lower the facing threshold ("min_dot") to also reach relief badges whose
+        # texels face partly sideways (a grille emblem); default 0.3.
+        thr = min([0.3] + [r.get("min_dot", 0.3) for r in regs])
+        sel = cover & ((nrm @ np.array(face_dir(face), np.float32)) > thr)
         ty, tx = np.nonzero(sel)
         u, v, dep = project(face, pos[ty, tx])
         gx, gy = to_px(u, v)

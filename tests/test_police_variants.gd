@@ -9,14 +9,21 @@ extends RefCounted
 var runner
 
 const ALLOWED := ["CopSuvBody", "CopCoupeBody", "Wheel", "Paint ", "Trim ", "Glass", "Headlight", "TailLight",
-	"Rim ", "Tyre", "Caliper", "Chrome", "Steel", "Arch", "cop_suv_tex", "cop_coupe_tex"]
+	"Rim ", "Tyre", "Caliper", "Chrome", "Steel", "Arch", "cop_suv_tex", "cop_coupe_tex",
+	# Meshy community cops (tools/meshy/traffic_build.py): BodyPolice<Name>, Shell/Glaze materials, image
+	"BodyPolice", "Shell Police", "Glaze Police", "Police"]
 
 
 func test_low_heat_keeps_the_old_fleet() -> void:
 	for heat in [1, 2]:
 		runner.check(PoliceFleet.pool(CopCar.MODELS, heat) == CopCar.MODELS, "heat %d: fleet unchanged" % heat)
-	runner.check(PoliceFleet.pool(CopCar.MODELS, 3).size() == CopCar.MODELS.size() + 1, "heat 3 adds the SUV")
-	runner.check(PoliceFleet.pool(CopCar.MODELS, 5).size() == CopCar.MODELS.size() + 2, "heat 5 adds both")
+	for heat in [3, 4, 5]:
+		var gated := 0
+		for m in PoliceFleet.MODELS:
+			if int(m[3]) <= heat:
+				gated += 1
+		runner.check(PoliceFleet.pool(CopCar.MODELS, heat).size() == CopCar.MODELS.size() + gated, "heat %d adds its %d variants" % [heat, gated])
+	runner.check(PoliceFleet.pool(CopCar.MODELS, 3).size() > CopCar.MODELS.size() + 1, "heat 3 adds more than the SUV")
 	var top := PoliceFleet.pool(CopCar.MODELS, 5)
 	for i in CopCar.MODELS.size():
 		runner.check(top[i] == CopCar.MODELS[i], "base models keep their index at high heat")
@@ -35,7 +42,7 @@ func test_meshy_cops_are_game_ready() -> void:
 		runner.check(cop.body != null, "%s builds" % path)
 		var he: Vector2 = cop.body.get_meta("half_extents")
 		runner.check(absf(he.y * 2.0 - float(m[1])) < 0.05, "%s length %.2f m" % [path, he.y * 2.0])
-		runner.check(he.x * 2.0 > 1.7 and he.x * 2.0 < 2.4, "%s width %.2f m is a car" % [path, he.x * 2.0])
+		runner.check(he.x * 2.0 > 1.7 and he.x * 2.0 < 2.5, "%s width %.2f m is a car (over the mirrors)" % [path, he.x * 2.0])
 		var car := cop.body as CarBody
 		var fronts := 0
 		for f in car.wheel_front:
@@ -48,7 +55,7 @@ func test_meshy_cops_are_game_ready() -> void:
 		var tris := _tris(car)
 		runner.check(tris > 10000 and tris <= 40000, "%s tris %d <= 40k" % [path, tris])
 		var h := float(cop.body.get_meta("height"))
-		runner.check(cop.bar != null and absf(cop.bar.position.y - (h - 0.04)) < 0.01 and h > 1.1 and h < 1.9,
+		runner.check(cop.bar != null and absf(cop.bar.position.y - (h - 0.04)) < 0.01 and h > 1.1 and h < 2.1,   # community cops carry a modelled light bar
 			"%s light bar sits on the roof (h %.2f)" % [path, h])
 		runner.check(heat >= 3, "%s only joins at higher heat" % path)
 		cop.free()
