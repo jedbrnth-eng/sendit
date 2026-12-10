@@ -50,11 +50,15 @@ trap - EXIT
 [ -d "$OUT/SendIt.xcodeproj" ] || { echo "export failed: no $OUT/SendIt.xcodeproj"; exit 1; }
 echo "XCODE_PROJECT $OUT/SendIt.xcodeproj"
 
+# Godot 4.7.2's official simulator library is x86_64 only (despite the folder name
+# ios-arm64_x86_64-simulator), so the Simulator build is x86_64. The iOS 27 Simulator refuses
+# x86_64 apps; see docs/IOS.md.
 if [ "$SIM" = "--sim" ]; then
 	CONF=Debug; [ "$MODE" = release ] && CONF=Release
 	xcodebuild -project "$OUT/SendIt.xcodeproj" -scheme SendIt -configuration "$CONF" \
 		-sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-		-derivedDataPath "$OUT/dd-sim" CODE_SIGNING_ALLOWED=NO build > "$OUT/xcodebuild-sim.log" 2>&1 \
+		-derivedDataPath "$OUT/dd-sim" ARCHS=x86_64 EXCLUDED_ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+		CODE_SIGNING_ALLOWED=NO build > "$OUT/xcodebuild-sim.log" 2>&1 \
 		|| { tail -40 "$OUT/xcodebuild-sim.log"; exit 1; }
 	APP="$(find "$OUT/dd-sim/Build/Products" -maxdepth 2 -name 'SendIt.app' | head -1)"
 	echo "SIM_APP $APP"

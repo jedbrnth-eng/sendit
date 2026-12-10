@@ -36,17 +36,29 @@ The script writes `IOS_TEAM_ID` (or the placeholder `0000000000`, which is fine 
 Simulator) into `export_presets.cfg` for the export only, sets the version from `VERSION`, and
 puts the file back afterwards. Bundle ID: `com.jedbrown.sendit`.
 
-## 2. Run it in the iOS Simulator (no Apple account needed)
+## 2. The iOS Simulator: blocked with the official Godot 4.7.2 templates
 
+`scripts/export_ios.sh export/ios --sim` builds a Simulator app, but it cannot run on the
+current Simulator. Godot 4.7.2's `ios.zip` ships its Simulator engine library
+(`libgodot.ios.*.xcframework/ios-arm64_x86_64-simulator/libgodot.a`) for **x86_64 only**
+(`lipo -info` says so), and the iOS 27 Simulator on Apple silicon refuses x86_64 apps
+("does not contain code for any platform and CPU architecture combination that is runnable").
+An arm64 Simulator build fails to link (`_main` undefined) because the arm64 slice is missing.
+
+Ways forward, none done yet:
+- Build Godot's iOS template from source with `scons platform=ios target=template_debug
+  ios_simulator=yes arch=arm64` and point the preset's `custom_template/debug` at it.
+- Use an older Simulator runtime that still runs Intel apps.
+- Test on a real iPhone (section 3), which works.
+
+If you do get a Simulator build running:
 ```bash
-scripts/export_ios.sh export/ios --sim      # export + build SendIt.app for the Simulator
 xcrun simctl boot "iPhone 17"
 xcrun simctl install booted "$(find export/ios/dd-sim -name SendIt.app | head -1)"
 xcrun simctl launch booted com.jedbrown.sendit
 xcrun simctl io booted screenshot /tmp/sendit-sim.png
 xcrun simctl shutdown booted
 ```
-
 The Simulator's GPU is much slower than a phone's, so judge frame rate on a real device only.
 
 ## 3. Install on your own iPhone (free Apple ID is enough)
