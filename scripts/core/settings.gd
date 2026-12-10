@@ -26,6 +26,15 @@ const DEFAULTS := {
 	"auto_quality": true, # AUTO: step quality down when frames run slow (QualityGovernor)
 	"mirror_size": 1,    # 0 small, 1 medium, 2 large
 	"replay": true,      # end-of-round highlight replay (scripts/replay)
+	# Touch / phone (scripts/mobile): SteerInput.Mode 0 pads, 1 tilt, 2 drag wheel.
+	"steer_mode": 0,
+	"tilt_sens": 1.0,    # 0.5..2.0: full lock at SteerInput.FULL_LOCK_DEG / this
+	"tilt_dead": 2.5,    # degrees of tilt that do nothing
+	"tilt_invert": false,
+	"auto_throttle": false,  # one-thumb play: always on the gas, hold BRAKE to slow
+	"haptics": true,     # Input.vibrate_handheld on gaps, banks, crashes, busts, crates
+	"perf_overlay": false,   # debug: FPS / frame ms / draw calls overlay (PerfOverlay)
+	"perf_log": false,       # debug: one CSV row per second to user://perf_log.csv
 }
 const DRAW_SCALE := [0.55, 0.8, 1.0]
 
@@ -71,8 +80,15 @@ static func clamp_value(key: String, v):
 			return clampi(int(v), 0, 2)
 		"fov":
 			return clampf(snappedf(float(v), 1.0), -10.0, 15.0)
-		"fullscreen", "hood_cam", "replay", "auto_quality":
+		"fullscreen", "hood_cam", "replay", "auto_quality", "tilt_invert", "auto_throttle", "haptics", \
+				"perf_overlay", "perf_log":
 			return bool(v)
+		"steer_mode":
+			return clampi(int(v), 0, 2)
+		"tilt_sens":
+			return clampf(snappedf(float(v), 0.05), 0.5, 2.0)
+		"tilt_dead":
+			return clampf(snappedf(float(v), 0.5), 0.0, 8.0)
 		"mirrors":
 			return MirrorConfig.clamp_mode(v)
 		"mirror_size":
@@ -308,6 +324,7 @@ func apply(tree: SceneTree = null) -> void:
 		tree.root.positional_shadow_atlas_size = 4096 if gfx.get_value("shadows") >= 2 else 0
 		tree.call_group(NightEnvironment.GROUP, "apply_settings", gfx)
 		tree.call_group(Mirrors.GROUP, "apply_settings", gfx)
+		tree.call_group(MobileFeel.GROUP, "refresh_settings")  # steering, haptics, perf overlay
 
 
 func _bus(name: StringName, v: float) -> void:

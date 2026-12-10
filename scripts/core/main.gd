@@ -122,6 +122,7 @@ func _ready() -> void:
 	pursuit_hud = PursuitHud.new()
 	add_child(pursuit_hud)
 	pursuit_hud.bind(police, session)
+	add_child(MobileFeel.new())  # haptics, perf overlay/log, HUD safe area, background pause
 	if TouchControls.wanted():  # phones/tablets, or --touch: on-screen pads + menu buttons
 		var tc := TouchControls.new()
 		tc.main = self
