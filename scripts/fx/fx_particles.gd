@@ -97,7 +97,7 @@ func _make_smoke() -> GPUParticles3D:
 	sct.curve = sc
 	pm.scale_curve = sct
 	var ramp := Gradient.new()
-	ramp.set_color(0, Color(0.85, 0.85, 0.9, 0.2))
+	ramp.set_color(0, Color(0.85, 0.85, 0.9, 0.12))
 	ramp.set_color(1, Color(0.55, 0.55, 0.62, 0.0))
 	var rt := GradientTexture1D.new()
 	rt.gradient = ramp
