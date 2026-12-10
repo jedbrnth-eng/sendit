@@ -208,3 +208,18 @@ func test_results_header_and_wreck_counters_follow_the_mode() -> void:
 	runner.check(not Hud.show_wreck_pips(GameModes.session_wrecks("zen")), "Zen: no WRECKS LEFT pips")
 	for m in ["endless", "police", "time", "daily"]:
 		runner.check(Hud.show_wreck_pips(GameModes.session_wrecks(m)), "%s: wreck pips" % m)
+
+
+## Phone results: the side columns follow the safe area (desktop keeps 44 / 1356).
+func test_results_columns_follow_the_safe_area() -> void:
+	var desk := Rect2(0, 0, 1920, 1080)
+	runner.check(ModeResults.column_x(desk, false) == 44.0 and ModeResults.column_x(desk, true) == 1356.0,
+		"desktop columns unchanged")
+	var vp := Vector2(2868.0 * 1080.0 / 1320.0, 1080)
+	var safe := MobileSafeArea.from_insets(vp, "145,0,145,26")
+	var l := ModeResults.column_x(safe, false)
+	var r := ModeResults.column_x(safe, true)
+	runner.check(l >= safe.position.x and r + ModeResults.COL_W <= safe.end.x, "phone: both columns in the safe area")
+	# The big score (168 px, ~4 digits + comma, ~560 px wide) is centred; the columns must clear it.
+	var cx := vp.x * 0.5
+	runner.check(l + ModeResults.COL_W < cx - 300.0 and r > cx + 300.0, "phone: columns clear the centred score")

@@ -15,6 +15,8 @@ class_name ScreenFx extends CanvasLayer
 const BODY := "res://assets/fonts/ChakraPetch-Bold.ttf"
 const DISPLAY := "res://assets/fonts/RussoOne-Regular.ttf"
 const MAX_POPS := 6
+const GLOW := 0.3                 # police lights between flashes (share of full)
+const POP_PAD_CLEAR := 380.0      # touch: pop-ups stay this far above the bottom (the pads' row)
 const SHADER := """
 shader_type canvas_item;
 uniform vec4 tint : source_color = vec4(1.0, 0.82, 0.35, 1.0);
@@ -59,11 +61,13 @@ var _bar_target := 0.0
 var _pops: Control
 var _body: Font
 var _display: Font
+var _touch := false
 var pops_shown := 0               # world pop-ups spawned (proof logs / tests)
 
 
 func _ready() -> void:
 	layer = 0
+	_touch = TouchControls.wanted()
 	_body = load(BODY)
 	_display = load(DISPLAY)
 	var rect := ColorRect.new()
@@ -146,8 +150,13 @@ func _place_pop(l: Label, cam: Camera3D) -> void:
 	var p := cam.unproject_position(wp + Vector3(0, 1.4 + age * 1.6, 0))
 	# Keep it on screen: a car passed at the edge still shows its points.
 	var vs := get_viewport().get_visible_rect().size
-	p.x = clampf(p.x, l.size.x * 0.6, vs.x - l.size.x * 0.6)
-	p.y = clampf(p.y, l.size.y + 160.0, vs.y - l.size.y)
+	var area := Rect2(Vector2.ZERO, vs)
+	var bottom := vs.y - l.size.y
+	if _touch:  # phones: inside the safe area and above the touch pads
+		area = MobileSafeArea.rect(get_viewport())
+		bottom = area.end.y - POP_PAD_CLEAR
+	p.x = clampf(p.x, area.position.x + l.size.x * 0.6, area.end.x - l.size.x * 0.6)
+	p.y = clampf(p.y, l.size.y + 160.0, bottom)
 	l.position = p - l.size * 0.5 - Vector2(0, age * 90.0)
 
 
@@ -170,8 +179,9 @@ func _process(delta: float) -> void:
 	_t += real
 	_hit = maxf(0.0, _hit - real * 2.0)
 	_mat.set_shader_parameter("amount", _amount)
-	_mat.set_shader_parameter("red", _wash * LightBar.strobe(0, _t))
-	_mat.set_shader_parameter("blue", _wash * LightBar.strobe(1, _t))
+	# A steady glow under the light-bar flashes, so the wash never blinks fully off between them.
+	_mat.set_shader_parameter("red", _wash * maxf(LightBar.strobe(0, _t), GLOW))
+	_mat.set_shader_parameter("blue", _wash * maxf(LightBar.strobe(1, _t), GLOW))
 	_mat.set_shader_parameter("hit", _hit)
 	_rect.visible = lights_on()
 	_bar_k = move_toward(_bar_k, _bar_target, real * 5.0)
