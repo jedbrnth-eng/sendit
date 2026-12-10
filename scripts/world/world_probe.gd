@@ -31,13 +31,13 @@ func _pose(shot: String) -> Array:
 	match shot:
 		"works":
 			var z := _chunk_z(_first("works"))
-			return [Vector3(lx + 6.0, 3.0, z + 75.0), Vector3(W + 10.0, 3.0, z)]
+			return [Vector3(lx + 7.0, 2.6, z + 48.0), Vector3(W + 8.0, 2.5, z + 5.0)]
 		"works_wide":
 			var z := _chunk_z(_first("works"))
 			return [Vector3(lx, 2.3, z + 130.0), Vector3(W + 14.0, 9.0, z - 40.0)]
 		"tunnel_portal":
 			var z := _chunk_z(_first("tunnel"))
-			return [Vector3(lx, 2.4, z + 130.0), Vector3(lx, 5.0, z)]
+			return [Vector3(lx, 2.4, z + 82.0), Vector3(lx + 1.0, 7.0, z + 50.0)]
 		"tunnel_in":
 			var z := _chunk_z(_first("tunnel"))
 			return [Vector3(lx, 2.2, z + 20.0), Vector3(lx - 0.5, 3.0, z - 60.0)]
@@ -58,7 +58,7 @@ func _pose(shot: String) -> Array:
 				for b in WorldScenery.billboards(i, float(Weather.get_look("neon"))):
 					if b.side > 0.0:
 						var z := _chunk_z(i) + float(b.z)
-						return [Vector3(lx + 2.0, 2.4, z + 38.0), Vector3(W + WorldScenery.BB_X, WorldScenery.BB_Y - 3.0, z)]
+						return [Vector3(W - 1.0, 2.6, z + 26.0), Vector3(W + WorldScenery.BB_X, WorldScenery.BB_Y - 1.5, z)]
 		"skyline":
 			return [Vector3(lx, 3.5, -300.0), Vector3(160.0, 40.0, -520.0)]
 	return [Vector3(lx, 2.2, -300.0), Vector3(lx, 4.0, -600.0)]

@@ -7,7 +7,7 @@ render_mode shadows_disabled;
 instance uniform vec4 bg0 : source_color = vec4(0.05, 0.05, 0.08, 1.0);
 instance uniform vec4 bg1 : source_color = vec4(0.25, 0.02, 0.1, 1.0);
 instance uniform vec4 accent : source_color = vec4(1.0, 0.8, 0.1, 1.0);
-instance uniform float art = 0.0;     // 0 band low, 1 diagonal slash, 2 sun disc, 3 grid
+instance uniform float art = 0.0;     // 0 band low, 1 diagonal slash, 3 grid
 uniform float energy = 1.6;
 uniform float neon = 0.0;                 // NEON CITY: brighter, more saturated
 
@@ -18,16 +18,12 @@ void fragment() {
 	vec3 col = mix(bg0.rgb, bg1.rgb, smoothstep(0.0, 1.0, uv.x * 0.7 + (1.0 - uv.y) * 0.3));
 	float lay = art;
 	if (lay < 0.5) {
-		float band = smoothstep(0.70, 0.705, uv.y) * (1.0 - smoothstep(0.86, 0.865, uv.y));
+		float band = smoothstep(0.9, 0.905, uv.y) * (1.0 - smoothstep(0.97, 0.975, uv.y));
 		col = mix(col, accent.rgb, band);
 	} else if (lay < 1.5) {
 		float s = uv.x * 0.45 - uv.y * 0.3;
 		float slash = smoothstep(0.42, 0.425, s) * (1.0 - smoothstep(0.52, 0.525, s));
 		col = mix(col, accent.rgb, slash);
-	} else if (lay < 2.5) {
-		float d = length((uv - vec2(0.8, 0.45)) * vec2(2.67, 1.0));
-		col = mix(col, accent.rgb, smoothstep(0.34, 0.33, d));
-		col = mix(col, bg1.rgb * 0.6, smoothstep(0.34, 0.33, d) * step(0.5, fract(uv.y * 14.0)) * step(0.45, uv.y));
 	} else {
 		vec2 g = abs(fract(uv * vec2(24.0, 9.0)) - 0.5);
 		float grid = smoothstep(0.47, 0.49, max(g.x, g.y));

@@ -11,9 +11,9 @@ class_name WeatherFx extends Node3D
 
 const GROUP := &"weather_fx"
 ## Rain particles per graphics level (LOW / MEDIUM / HIGH).
-const RAIN_AMOUNT := [1400, 3000, 5200]
+const RAIN_AMOUNT := [1400, 2600, 4000]
 ## Spray emitters per graphics level (the player's own car always gets one of them).
-const SPRAY_EMITTERS := [3, 5, 7]
+const SPRAY_EMITTERS := [3, 5, 6]
 const SPRAY_RANGE := 90.0          # m ahead of the camera a car can carry spray
 const RAIN_BOX := Vector3(26.0, 11.0, 34.0)   # emission half extents around the point ahead
 const RAIN_AHEAD := 24.0
@@ -128,13 +128,14 @@ func _build_spray_parts() -> void:
 	ft.gradient = fade
 	_spray_proc.color_ramp = ft
 	_spray_mesh = QuadMesh.new()
-	_spray_mesh.size = Vector2(1.4, 1.0)
+	_spray_mesh.size = Vector2(2.2, 1.4)
 	_spray_mat = StandardMaterial3D.new()
 	_spray_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_spray_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	_spray_mat.vertex_color_use_as_albedo = true
-	_spray_mat.albedo_color = Color(0.62, 0.68, 0.74, 0.16)
-	_spray_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	# Unshaded: at night the mist reads as the faint grey-pink haze lit by the tail lights.
+	_spray_mat.albedo_color = Color(0.5, 0.46, 0.48, 0.2)
+	_spray_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_spray_mat.roughness = 1.0
 	_spray_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	_spray_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -155,7 +156,7 @@ func _build_spray_parts() -> void:
 func _new_spray() -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	p.local_coords = false
-	p.amount = 36 if _level >= 1 else 22
+	p.amount = 48 if _level >= 1 else 28
 	p.lifetime = 1.1
 	p.process_material = _spray_proc
 	p.draw_pass_1 = _spray_mesh

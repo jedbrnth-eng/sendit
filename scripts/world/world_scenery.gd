@@ -25,12 +25,12 @@ const BB_VIS := 900.0
 const SMALL_VIS := 320.0
 ## Fictional brands only (some in-jokes on the game's own name). [brand, line, bg0, bg1, accent, fg, art]
 const ADS := [
-	["TRIP 777", "LUCKY NIGHTS  ·  EXIT 21", Color(0.22, 0.0, 0.03), Color(0.55, 0.02, 0.06), Color(1.0, 0.78, 0.2), Color(1.0, 0.88, 0.45), 2.0],
+	["TRIP 777", "LUCKY NIGHTS  ·  EXIT 21", Color(0.22, 0.0, 0.03), Color(0.55, 0.02, 0.06), Color(1.0, 0.78, 0.2), Color(1.0, 0.88, 0.45), 3.0],
 	["SENDIT", "NO HESITATION.", Color(0.01, 0.01, 0.012), Color(0.04, 0.05, 0.03), Color(0.55, 1.0, 0.1), Color(0.75, 1.0, 0.25), 1.0],
 	["KAIJU NOODLE", "OPEN ALL NIGHT  ·  24H", Color(0.06, 0.02, 0.0), Color(0.3, 0.08, 0.0), Color(1.0, 0.45, 0.05), Color(1.0, 0.8, 0.5), 0.0],
 	["IRONSIDE TYRES", "GRIP THE RAIN", Color(0.0, 0.03, 0.08), Color(0.0, 0.12, 0.25), Color(0.1, 0.8, 1.0), Color(0.85, 0.97, 1.0), 3.0],
 	["KOVA BANK", "YOUR MONEY, FASTER", Color(0.02, 0.03, 0.08), Color(0.06, 0.1, 0.25), Color(0.95, 0.95, 1.0), Color(1.0, 1.0, 1.0), 0.0],
-	["SILVERMOUTH AIR", "NEON BAY  →  PORT ARDEN  2H", Color(0.12, 0.02, 0.12), Color(0.6, 0.15, 0.25), Color(1.0, 0.55, 0.3), Color(1.0, 0.9, 0.95), 2.0],
+	["SILVERMOUTH AIR", "NEON BAY  →  PORT ARDEN  2H", Color(0.12, 0.02, 0.12), Color(0.6, 0.15, 0.25), Color(1.0, 0.55, 0.3), Color(1.0, 0.9, 0.95), 1.0],
 	["GHOST FM 88.7", "NIGHT DRIVE HITS", Color(0.05, 0.0, 0.08), Color(0.25, 0.0, 0.3), Color(1.0, 0.2, 0.8), Color(1.0, 0.7, 0.95), 3.0],
 	["HALCYON DOCKS", "FERRIES EVERY 20 MIN", Color(0.0, 0.06, 0.06), Color(0.0, 0.2, 0.18), Color(0.3, 1.0, 0.85), Color(0.85, 1.0, 0.97), 1.0],
 	["SENDIT", "BRAKES ARE A SUGGESTION", Color(0.02, 0.0, 0.0), Color(0.18, 0.0, 0.02), Color(1.0, 0.15, 0.2), Color(1.0, 0.85, 0.85), 1.0],
@@ -227,7 +227,8 @@ func _label(c: Node3D, text: String, font: Font, size: int, pos: Vector3, col: C
 	l.font_size = size
 	l.pixel_size = px
 	if max_w > 0.0:
-		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * px
+		# Label3D draws a little wider than the plain string size (glyph advances + spacing).
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * px * 1.15
 		if w > max_w:
 			l.pixel_size = px * max_w / w
 	l.modulate = col
@@ -332,9 +333,9 @@ func _billboard(c: Node3D, side: float, z: float, ad: Array) -> void:
 	face.set_instance_shader_parameter("art", ad[6])
 	b.add_child(face)
 	var fg: Color = ad[5] * (1.8 + neon)
-	var brand := _label(b, ad[0], _font_brand, 220, Vector3(0, BB_Y + 0.45, -0.15), fg, BB_W - 1.4, 0.0105)
+	var brand := _label(b, ad[0], _font_brand, 220, Vector3(0, BB_Y + 0.45, -0.15), fg, BB_W * 0.66, 0.0105)
 	brand.visibility_range_end = BB_VIS
-	var line := _label(b, ad[1], _font_body, 110, Vector3(0, BB_Y - 1.25, -0.15), (ad[4] as Color) * 1.6 + Color(0.2, 0.2, 0.2), BB_W - 2.0, 0.0085)
+	var line := _label(b, ad[1], _font_body, 110, Vector3(0, BB_Y - 1.25, -0.15), (ad[4] as Color) * 1.6 + Color(0.2, 0.2, 0.2), BB_W * 0.66, 0.0085)
 	line.visibility_range_end = BB_VIS
 
 
@@ -439,8 +440,8 @@ func _works(c: Node3D, index: int) -> void:
 		z += 12.0
 	_multi(c, "cone_a", cones)
 	_multi(c, "barricade", bars)
-	_place(c, "excavator", Vector3(W + 9.0, 0, r.randf_range(-30.0, -10.0)), deg_to_rad(r.randf_range(60.0, 120.0)), 600.0)
-	_place(c, "dump_truck", Vector3(W + 12.0, 0, r.randf_range(15.0, 35.0)), PI * r.randf_range(0.9, 1.1), 600.0)
+	_place(c, "excavator", Vector3(W + 7.5, 0, r.randf_range(-30.0, -15.0)), deg_to_rad(r.randf_range(-120.0, -60.0)), 600.0)
+	_place(c, "dump_truck", Vector3(W + 9.0, 0, r.randf_range(18.0, 32.0)), PI * r.randf_range(0.9, 1.1), 600.0)
 	var stack: Array = []
 	for k in 3:
 		stack.append(_xf(Vector3(W + 22.0, 2.6 * float(k == 2), -30.0 + 6.5 * float(k % 2)), 0.0))
@@ -456,29 +457,37 @@ func _works(c: Node3D, index: int) -> void:
 		c.add_child(cr)
 		var bc := _box(c, Vector3(0.6, 0.6, 0.6), Vector3(W + 40.0, 47.5, 10.0), _mats.beacon)
 		bc.set_instance_shader_parameter("phase", 0.3)
-	# Lighting tower: mast, four floodlight heads, one down-angled spot on the machines.
-	var tz := r.randf_range(-12.0, 12.0)
-	var tx := W + 5.0
-	_box(c, Vector3(1.6, 1.0, 2.4), Vector3(tx, 0.5, tz), _mats.yellow, SMALL_VIS)
-	_box(c, Vector3(0.16, 7.5, 0.16), Vector3(tx, 4.5, tz), _mats.steel, SMALL_VIS)
+	# Two lighting towers: mast, four floodlight heads, one down-angled spot on the yard each.
+	for tz in [r.randf_range(-35.0, -20.0), r.randf_range(15.0, 30.0)]:
+		_light_tower(c, Vector3(W + 3.6, 0, tz))
+	# Amber lamps flashing in sequence on every barricade (the "follow me" chase).
+	var k := 0
+	for xf: Transform3D in bars:
+		var b := _box(c, Vector3(0.3, 0.3, 0.3), xf.origin + Vector3(0, 1.45, 0), _mats.amber_beacon, 500.0)
+		b.set_instance_shader_parameter("phase", 0.12 * k)
+		k += 1
+
+
+func _light_tower(c: Node3D, p: Vector3) -> void:
+	_box(c, Vector3(1.6, 1.0, 2.4), p + Vector3(0, 0.5, 0), _mats.yellow, SMALL_VIS)
+	_box(c, Vector3(0.16, 7.5, 0.16), p + Vector3(0, 4.5, 0), _mats.steel, SMALL_VIS)
+	_box(c, Vector3(1.6, 0.1, 0.1), p + Vector3(0, 8.0, 0), _mats.steel, SMALL_VIS)
 	for k in 4:
-		_box(c, Vector3(0.55, 0.45, 0.2), Vector3(tx - 0.5 + 0.34 * k, 8.3, tz), _mats.lamp, SMALL_VIS)
+		_box(c, Vector3(0.36, 0.36, 0.2), p + Vector3(-0.55 + 0.37 * k, 8.3, 0), _mats.lamp, 600.0)
 	var s := SpotLight3D.new()
 	s.light_color = Color(1.0, 0.93, 0.82)
-	s.light_energy = 9.0
-	s.spot_range = 32.0
-	s.spot_angle = 55.0
+	s.light_energy = 16.0
+	s.spot_range = 36.0
+	s.spot_angle = 62.0
+	s.spot_attenuation = 0.7
 	s.shadow_enabled = false
+	s.light_volumetric_fog_energy = 0.6
 	s.distance_fade_enabled = true
-	s.distance_fade_begin = 250.0
-	s.distance_fade_length = 50.0
-	s.position = Vector3(tx, 8.2, tz)
-	s.rotation = Vector3(deg_to_rad(-60.0), deg_to_rad(-90.0), 0)
+	s.distance_fade_begin = 260.0
+	s.distance_fade_length = 60.0
+	s.position = p + Vector3(0, 8.2, 0)
+	s.rotation = Vector3(deg_to_rad(-55.0), deg_to_rad(-90.0), 0)
 	c.add_child(s)
-	# Amber beacons on the cabin roof and the barricade line.
-	for k in 4:
-		var b := _box(c, Vector3(0.25, 0.25, 0.25), Vector3(W + 2.2, 1.35, -L * 0.5 + 6.0 + 24.0 * k), _mats.amber_beacon, SMALL_VIS)
-		b.set_instance_shader_parameter("phase", 0.25 * k)
 
 
 func _build_crane() -> ArrayMesh:

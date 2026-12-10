@@ -182,7 +182,8 @@ func _build_chunk(index: int) -> Node3D:
 	if is_gantry_chunk(index) and variant == "std":
 		_add_gantry(c, index, W)
 	if variant != "tunnel":
-		_add_skyline(c, rng, L, W, 2 if variant == "bridge" else 0)
+		# Bridge: only the far towers across the river; works / toll: keep the yard and booths open.
+		_add_skyline(c, rng, L, W, 2 if variant == "bridge" else (1 if zone in ["works", "toll"] else 0))
 	return c
 
 

@@ -7,7 +7,7 @@ uniform vec3 streak_dir = vec3(0.0, -1.0, 0.0);   // world, already includes -ca
 uniform float streak_len = 0.9;
 uniform float width = 0.018;
 uniform vec3 tint : source_color = vec3(0.72, 0.8, 0.88);
-uniform float alpha = 0.32;
+uniform float alpha = 0.26;
 // Roofed stretch (the next tunnel): world z range [cover_far, cover_near], up to cover_y. No rain
 // is drawn under it.
 uniform float cover_near = -1e9;

@@ -63,7 +63,7 @@ func test_settings_row_clamps_and_defaults_to_auto() -> void:
 
 
 func test_rain_effects_scale_down_on_low() -> void:
-	runner.check(WeatherFx.rain_amount(0) * 3 <= WeatherFx.rain_amount(2), "LOW rain is a third of HIGH or less")
+	runner.check(WeatherFx.rain_amount(0) * 2.5 <= WeatherFx.rain_amount(2), "LOW rain is 40% of HIGH or less")
 	runner.check(WeatherFx.spray_count(0) < WeatherFx.spray_count(2), "fewer spray emitters on LOW")
 	runner.check(WeatherFx.rain_amount(0) <= 1500, "LOW rain stays phone-sized (%d)" % WeatherFx.rain_amount(0))
 	var low := Settings.new()
