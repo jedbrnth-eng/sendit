@@ -282,6 +282,8 @@ func _show_results() -> void:
 	_results.distance_m = session.distance_m
 	_results.wrecks = session.wrecks
 	_results.reason = session.end_reason
+	_results.mode = mode_runner.mode
+	_results.max_wrecks = session.max_wrecks
 	_results.new_best = is_best
 	_results.prev_best = prev
 	_results.rolled_up.connect(func(): audio.on_results(_results.new_best))

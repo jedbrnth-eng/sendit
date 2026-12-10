@@ -194,3 +194,17 @@ func test_police_escape_roadblocks_escalate() -> void:
 		retry += 0.1
 	runner.check(retry <= PoliceEscape.RETRY_S + 0.15 and pe3.roadblocks == 1, "a roadblock that could not form retries in 2 s (%.1f)" % retry)
 	runner.check(PoliceEscape.survive_bonus(3) > PoliceEscape.survive_bonus(0), "survival pays more per wave")
+
+
+## Integration fix: the results header and the wreck counters follow the mode.
+func test_results_header_and_wreck_counters_follow_the_mode() -> void:
+	runner.check(ResultsScreen.header_text("time", "police") == "SURVIVED", "Police Escape survived")
+	runner.check(ResultsScreen.header_text("time", "endless") == "TIME UP", "endless time up")
+	runner.check(ResultsScreen.header_text("time", "daily") == "TIME UP", "daily time up")
+	runner.check(ResultsScreen.header_text("time", "time") == "OUT OF TIME", "time attack")
+	runner.check(ResultsScreen.header_text("time", "zen") == "CRUISE OVER", "zen")
+	runner.check(ResultsScreen.header_text("wrecks", "police") == "WRECKED OUT", "wrecked out wins")
+	runner.check(ResultsScreen.header_text("busted", "police") == "BUSTED", "busted wins")
+	runner.check(not Hud.show_wreck_pips(GameModes.session_wrecks("zen")), "Zen: no WRECKS LEFT pips")
+	for m in ["endless", "police", "time", "daily"]:
+		runner.check(Hud.show_wreck_pips(GameModes.session_wrecks(m)), "%s: wreck pips" % m)

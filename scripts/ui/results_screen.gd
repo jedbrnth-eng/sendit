@@ -22,6 +22,8 @@ var max_kmh := 0
 var distance_m := 0.0
 var wrecks := 0
 var reason := "time"
+var mode := GameModes.DEFAULT   # modes hook: header text and the WRECKS tile follow the mode
+var max_wrecks := 3             # the run's wreck limit (Zen: unlimited, no WRECKS tile)
 var new_best := false
 var prev_best := 0
 var ready_for_input := false
@@ -69,7 +71,7 @@ func _ready() -> void:
 	create_tween().tween_property(dim, "color:a", 0.72, 0.4)
 
 	var head := _label(root, _body, 30, PINK if reason == "wrecks" else CYAN)
-	head.text = "WRECKED OUT" if reason == "wrecks" else "TIME UP"
+	head.text = header_text(reason, mode)
 	if reason == "busted":  # police hook
 		head.text = "BUSTED"
 		head.add_theme_font_override("font", _display)
@@ -96,8 +98,11 @@ func _ready() -> void:
 		["GAPS", str(gaps), float(gaps), func(v: float): return str(int(round(v)))],
 		["TOP SPEED", "%d KM/H" % max_kmh, float(max_kmh), func(v: float): return "%d KM/H" % int(round(v))],
 		["DISTANCE", "%.1f KM" % (distance_m / 1000.0), distance_m / 1000.0, func(v: float): return "%.1f KM" % v],
-		["WRECKS", "%d / 3" % wrecks, float(wrecks), func(v: float): return "%d / 3" % int(round(v))],
 	]
+	if Hud.show_wreck_pips(max_wrecks):  # Zen has no wreck limit: no "n / 3" tile
+		var cap_w := max_wrecks
+		tiles.append(["WRECKS", "%d / %d" % [wrecks, cap_w], float(wrecks),
+			func(v: float): return "%d / %d" % [int(round(v)), cap_w]])
 	var w := 270.0
 	var gap := 24.0
 	var x0 := -(tiles.size() * w + (tiles.size() - 1) * gap) * 0.5
@@ -410,6 +415,24 @@ func _tile(root: Control, caption: String, value: String) -> Control:
 	p.set_meta("value", val)
 	root.add_child(p)
 	return p
+
+
+## The card's header for how the run ended (pure). A run that reached the end of the clock says
+## what that means in its mode: Police Escape SURVIVED, Time Attack OUT OF TIME, Zen CRUISE OVER.
+static func header_text(end_reason: String, mode_id: String) -> String:
+	match end_reason:
+		"wrecks":
+			return "WRECKED OUT"
+		"busted":
+			return "BUSTED"
+	match mode_id:
+		"police":
+			return "SURVIVED"
+		"time":
+			return "OUT OF TIME"
+		"zen":
+			return "CRUISE OVER"
+	return "TIME UP"
 
 
 func _place(c: Control, preset: int, x: float, y: float, w: float, h: float) -> void:
