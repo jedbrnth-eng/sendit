@@ -75,6 +75,52 @@ const MODELS := [
 	[M + "hatch_wren.glb", 3.80, 1.80, 3, 1.00, 0, false],   # Yellow city hatchback
 	[M + "hatch_xeno.glb", 4.10, 1.80, 3, 1.00, 0, false],   # Silver rally hatchback
 	[M + "taxi_amber.glb", 4.70, 1.85, 2, 1.00, 0, false],   # Yellow taxi
+	[M + "coupe_rivo.glb", 4.55, 1.85, 2, 1.05, 0, false],   # Purple-blue fade 90s sports coupe
+	[M + "coupe_stellan.glb", 4.65, 1.85, 2, 1.05, 0, false],   # Navy 60s fastback
+	[M + "coupe_brisa.glb", 4.60, 1.85, 2, 1.05, 0, false],   # Blue 80s coupe
+	[M + "sedan_galen.glb", 5.40, 1.85, 3, 1.00, 0, false],   # Blue 70s sedan with a white roof
+	[M + "coupe_caro.glb", 4.30, 1.85, 2, 1.05, 0, false],   # White 80s hatch coupe
+	[M + "sedan_hollis.glb", 4.20, 1.85, 3, 1.00, 0, false],   # Olive 70s two-door saloon
+	[M + "coupe_jessa.glb", 4.40, 1.85, 2, 1.05, 0, false],   # White classic two-door coupe
+	[M + "coupe_kendal.glb", 4.30, 1.85, 2, 1.05, 0, false],   # Blue 70s sports coupe
+	[M + "coupe_mabry.glb", 4.75, 1.85, 2, 1.05, 0, false],   # Black 80s grand coupe
+	[M + "coupe_nadia.glb", 4.20, 1.85, 2, 1.05, 0, false],   # Dark green vintage coupe
+	[M + "sedan_quinlan.glb", 4.60, 1.85, 3, 1.00, 0, false],   # Bright blue lowered saloon
+	[M + "sedan_sable.glb", 3.80, 1.85, 3, 1.00, 0, false],   # Small 60s rear-engine saloon
+	[M + "wagon_wylde.glb", 4.30, 1.85, 2, 1.00, 0, false],   # Blue compact estate
+	[M + "suv_yarrow.glb", 4.80, 1.95, 3, 1.00, 0, false],   # Yellow off-road SUV
+	[M + "wagon_abner.glb", 5.00, 1.85, 2, 1.00, 0, false],   # White luxury estate
+	[M + "wagon_brede.glb", 4.20, 1.85, 2, 1.00, 0, false],   # White compact estate
+	[M + "mpv_harte.glb", 5.00, 1.95, 2, 0.95, 0, false],   # Maroon family minivan
+	[M + "tow_bram.glb", 9.40, 2.45, 1, 0.85, -1, false],   # Yellow heavy wrecker
+	[M + "tow_corra.glb", 8.00, 2.45, 1, 0.85, -1, false],   # Orange recovery truck
+	[M + "fire_dunmore.glb", 9.60, 2.50, 1, 0.90, -1, false],   # Red six-wheel airport fire tender
+	[M + "fire_ember.glb", 10.20, 2.50, 1, 0.90, -1, false],   # Red pumper fire engine
+	[M + "fire_fallon.glb", 9.00, 2.50, 1, 0.90, -1, false],   # Red rescue fire truck
+	[M + "fire_garrow.glb", 10.00, 2.50, 1, 0.90, -1, false],   # Red and cream fire engine
+	[M + "fire_hadley.glb", 7.60, 2.50, 1, 0.90, -1, false],   # Red crew-cab brush fire truck
+	[M + "fire_jura.glb", 10.00, 2.50, 1, 0.90, -1, false],   # Blue and white fire engine
+	[M + "tanker_kelso.glb", 9.00, 2.50, 1, 0.82, -1, false],   # White water tanker truck
+	[M + "tanker_lomond.glb", 9.00, 2.50, 1, 0.82, -1, false],   # Blue tanker truck
+	[M + "flat_morven.glb", 8.00, 2.40, 2, 0.85, -1, false],   # Dark grey dropside truck
+	[M + "flat_nairn.glb", 7.00, 2.40, 2, 0.85, -1, false],   # White flatbed utility truck
+	[M + "flat_oban.glb", 6.20, 2.40, 2, 0.85, -1, false],   # White light dropside truck
+	[M + "flat_pladda.glb", 8.00, 2.40, 2, 0.85, -1, false],   # Red stake-bed truck
+	[M + "box_quarry.glb", 8.50, 2.45, 2, 0.80, -1, false],   # White box truck
+	[M + "camper_rhona.glb", 6.00, 2.20, 1, 0.85, -1, false],   # Pale blue panel-van camper
+	[M + "sedan_arden.glb", 4.30, 1.85, 3, 1.00, 0, false],   # Pale blue seventies saloon
+	[M + "sedan_bellow.glb", 4.85, 1.85, 3, 1.00, 0, false],   # White nineties saloon
+	[M + "sedan_cairn.glb", 4.40, 1.85, 3, 1.00, 0, false],   # Red eighties saloon
+	[M + "sedan_delph.glb", 4.80, 1.85, 3, 1.00, 0, false],   # White modern fastback saloon
+	[M + "sedan_eyre.glb", 6.00, 1.85, 3, 1.00, 0, false],   # Dark green seventies limousine
+	[M + "sedan_fenwick.glb", 4.40, 1.85, 3, 1.00, 0, false],   # White seventies saloon
+	[M + "sedan_gorran.glb", 4.80, 1.85, 3, 1.00, 0, false],   # Grey-blue fifties saloon
+	[M + "sedan_hythe.glb", 4.10, 1.85, 3, 1.00, 0, false],   # Red seventies saloon
+	[M + "sedan_ilsley.glb", 4.70, 1.85, 3, 1.00, 0, false],   # Silver modern saloon
+	[M + "sedan_jarrow.glb", 4.20, 1.85, 3, 1.00, 0, false],   # White seventies box saloon
+	[M + "sedan_kenmore.glb", 4.60, 1.85, 3, 1.00, 0, false],   # Red seventies saloon with chrome
+	[M + "sedan_lunan.glb", 4.10, 1.85, 3, 1.00, 0, false],   # Turquoise seventies saloon
+	[M + "suv_nevis.glb", 4.20, 1.95, 3, 1.00, 0, false],   # Light blue boxy off-roader
 	# --- Meshy community cars (end) ---
 ]
 # Fictional paint pool: mostly the greys/whites/darks real traffic is, plus a few loud ones.

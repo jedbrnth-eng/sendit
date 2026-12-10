@@ -9,7 +9,7 @@ extends Node3D
 ## usage: godot --path . --resolution 960x600 res://tools/meshy/closeup.tscn -- --out=/dir [--only=a,b]
 
 const DIR := "res://assets/traffic/meshy_community/"
-const GARAGE := ["zenko", "okari", "halo", "vesper"]
+const GARAGE := CarCatalog.COMMUNITY
 const VIEWS := {  # name: [direction from the car (car faces -Z), height, distance factor, fov]
 	"front": [Vector3(-0.8, 0, -1.0), 1.25, 1.05, 40.0],
 	"rear": [Vector3(0.85, 0, 1.0), 1.3, 1.05, 40.0],

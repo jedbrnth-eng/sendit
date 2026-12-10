@@ -12,7 +12,8 @@ const PACK := ["kaze", "kaiju", "rotor"]
 
 func test_catalog_has_five_unique_vehicles() -> void:
 	var ids := CarCatalog.ids()
-	runner.check(ids.size() == 9, "nine vehicles (hero, the Naga XR pickup, car pack of three, four Meshy community cars), moped shelved (got %d)" % ids.size())
+	runner.check(ids.size() == 5 + CarCatalog.COMMUNITY.size(),
+		"hero, the Naga XR pickup, car pack of three + the Meshy community cars, moped shelved (got %d)" % ids.size())
 	for id in PACK:
 		runner.check(ids.has(id), "car pack vehicle %s is in the garage" % id)
 	var seen := {}

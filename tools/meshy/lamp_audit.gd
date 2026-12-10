@@ -14,7 +14,7 @@ const DIR := "res://assets/traffic/meshy_community/"
 
 func _init() -> void:
 	var rows: Array = []
-	for id in ["zenko", "okari", "halo", "vesper"]:
+	for id in CarCatalog.COMMUNITY:
 		var s := CarCatalog.spec(id)
 		rows.append([id, s.model, s.length])
 	for m in TrafficManager.MODELS + PoliceFleet.MODELS:

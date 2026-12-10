@@ -10,7 +10,7 @@ extends RefCounted
 var runner
 
 const DIR := "res://assets/traffic/meshy_community/"
-const GARAGE := ["zenko", "okari", "halo", "vesper"]
+const GARAGE := CarCatalog.COMMUNITY
 ## Real makes, models and the source titles' real-car words: none may appear in a shipped file
 ## name, a node/material/image name inside the GLB, a catalogue name or a CREDITS.md asset title.
 const BRANDS := ["toyota", "honda", "nissan", "mazda", "subaru", "mitsubishi", "suzuki", "lexus", "acura",

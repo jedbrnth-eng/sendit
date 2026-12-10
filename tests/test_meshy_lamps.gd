@@ -10,7 +10,7 @@ extends RefCounted
 var runner
 
 const DIR := "res://assets/traffic/meshy_community/"
-const GARAGE := ["zenko", "okari", "halo", "vesper"]
+const GARAGE := CarCatalog.COMMUNITY
 
 
 static func rows() -> Array:
