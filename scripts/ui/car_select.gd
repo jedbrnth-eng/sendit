@@ -67,11 +67,14 @@ static func step(i: int, dir: int, n: int) -> int:
 
 
 ## What a garage row shows for `id` on `car` (pure, tested): {text, kind}
-## kind: "equipped" | "owned" | "buy" | "poor" | "locked".
-static func status(p: Profile, car: String, id: String) -> Dictionary:
+## kind: "equipped" | "owned" | "buy" | "poor" | "locked". `supported` = false when this car's model
+## has no surface for the item's slot (CarStyle.supports): shown greyed out, never sold.
+static func status(p: Profile, car: String, id: String, supported := true) -> Dictionary:
 	var it := UnlockCatalog.get_item(id)
 	if it.is_empty():
 		return {"text": "", "kind": "locked"}
+	if not supported and it.slot != "car":
+		return {"text": "NOT AVAILABLE ON THIS CAR", "kind": "locked"}
 	if it.slot == "car":
 		if p.owns(id):
 			return {"text": "UNLOCKED", "kind": "equipped"}
@@ -88,10 +91,12 @@ static func status(p: Profile, car: String, id: String) -> Dictionary:
 
 
 ## Enter on a garage row (pure, tested): buy if needed, then equip. Returns a toast line.
-static func activate(p: Profile, car: String, id: String) -> String:
+static func activate(p: Profile, car: String, id: String, supported := true) -> String:
 	var it := UnlockCatalog.get_item(id)
 	if it.is_empty() or it.slot == "car":
 		return ""
+	if not supported:
+		return "NOT AVAILABLE ON THIS CAR"
 	var bought := false
 	if not p.owns(id):
 		match p.buy(id):
@@ -487,7 +492,7 @@ func _plate_text_hovered() -> String:
 
 
 func _preview_loadout() -> Dictionary:
-	var lo := profile.loadout(_car_id())
+	var lo := CarStyle.with_overrides(profile.loadout(_car_id()))  # --loadout= proof shots
 	if tab != 0 and row < _row_nodes.size():
 		var slot: String = _row_nodes[row].slot
 		if slot != PLATE_ROW:
@@ -526,7 +531,7 @@ func _refresh() -> void:
 		r.value.text = ("◀ %s ▶" % String(it.name).to_upper()) if arrows else String(it.name).to_upper()
 		r.count.text = "%d / %d" % [int(_cursor.get(r.slot, 0)) + 1, UnlockCatalog.items(r.slot).size()]
 		r.swatch.color = GarageSwatch.color_of(it)
-		var st := status(profile, car, it.id)
+		var st := status(profile, car, it.id, CarStyle.supports(_car, car, r.slot))
 		r.status.text = st.text
 		var col: Color = {"equipped": LIME, "owned": Color(1, 1, 1, 0.8), "buy": GOLD, "poor": Color(1, 0.55, 0.3), "locked": PINK}[st.kind]
 		r.status.add_theme_color_override("font_color", col)
@@ -609,7 +614,7 @@ func _activate() -> void:
 			_refresh()
 		return
 	var it := _hovered(slot)
-	var msg := activate(profile, _car_id(), it.id)
+	var msg := activate(profile, _car_id(), it.id, CarStyle.supports(_car, _car_id(), slot))
 	_toast_say(msg, profile.loadout(_car_id())[slot] == it.id)
 	ProfileStore.save_current()
 	_refresh()
