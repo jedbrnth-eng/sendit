@@ -120,6 +120,15 @@ func _ready() -> void:
 	_option("SHADOWS", Settings.LEVELS, func(): return settings.get_value("shadows"), func(i): _set_gfx("shadows", i))
 	_option("GLOW", Settings.LEVELS, func(): return settings.get_value("glow"), func(i): _set_gfx("glow", i))
 	_option("DRAW DISTANCE", Settings.LEVELS, func(): return settings.get_value("draw"), func(i): _set_gfx("draw", i))
+	_section("GAME FEEL")
+	_option("SPEED EFFECTS", FxConfig.LEVEL_NAMES, func(): return settings.get_value("fx_speed"),
+		func(i): settings.set_value("fx_speed", i))
+	_option("PARTICLES", FxConfig.LEVEL_NAMES, func(): return settings.get_value("fx_particles"),
+		func(i): settings.set_value("fx_particles", i))
+	for row in [["CAMERA SHAKE", "fx_shake"], ["SLOW-MO ON BIG MISSES", "fx_slowmo"], ["SCREEN FLASHES", "fx_flash"]]:
+		var k: String = row[1]
+		_option(row[0], ["OFF", "ON"], func(): return 1 if settings.get_value(k) else 0,
+			func(i): settings.set_value(k, i == 1))
 	_section("DISPLAY & CAMERA")
 	if not mobile:
 		_option("FULLSCREEN", ["OFF", "ON"], func(): return 1 if settings.get_value("fullscreen") else 0,
