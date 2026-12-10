@@ -14,9 +14,11 @@ uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 tex_tint : source_color = vec3(1.0);
 // Recolour a printed livery (Naga XR): keep the texture's light/dark detail, swap its hue for the
 // paint. base = paint * luminance(tex) / recolor_ref (recolor_ref = the livery's typical luminance).
+// All linear: tex and albedo are source_color (sampled linear), so CarStyle.measure_ref measures the
+// median in linear light too; then a median texel gets exactly the bought paint colour.
 uniform bool recolor = false;
-uniform float recolor_ref = 0.135;
-// > 0 (baked trim): only texels at least this bright take the paint; darker ones keep the texture.
+uniform float recolor_ref = 0.016;
+// > 0 (baked trim): only texels at least this bright (linear luminance) take the paint; darker ones keep the texture.
 uniform float recolor_min = 0.0;
 uniform float metallic = 0.45;
 uniform float roughness = 0.3;

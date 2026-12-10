@@ -19,14 +19,14 @@ static var _refs := {}      # texture instance id -> measured recolor_ref
 ## follows the naming rules (body paint "Paint <X>" / "Wrap <X>", rims "Rim <colour>", optional
 ## "Rim Lip"): body, rims, lip, recolor_ref, exhaust and plate are all derived from the model.
 ## Add one line only to move the exhaust tips / plate, or to pin a recolor_ref.
-## Keys: body/rims/lip/trim (material names; trim = baked trim whose light pixels take the paint), recolor_ref (median luminance of the baked body texture),
+## Keys: body/rims/lip/trim (material names; trim = baked trim whose light pixels take the paint), recolor_ref (median linear luminance of the baked body texture),
 ## exhaust_x (tip x list), exhaust_y (tip height), exhaust_z (offset from the rear of the hitbox
 ## half length), plate_y (plate height; it is raycast onto the rear face).
 const RIG := {
 	"voltage": {"body": ["Paint Voltage"], "rims": ["Rim Gunmetal"], "lip": ["Rim Lip"],
 		"exhaust_x": [-0.22, -0.1, 0.1, 0.22], "exhaust_y": 0.27, "exhaust_z": -0.05, "plate_y": 0.5, "plate_z": -0.12},
-	# recolor_ref: median luminance of the printed wrap (tools/meshy/meshy_build.py --spec naga_xr prints it).
-	"naga_xr": {"body": ["Wrap NagaXR"], "rims": ["Rim Black"], "lip": ["Steel"], "recolor_ref": 0.135, "trim": [],
+	# recolor_ref: median linear luminance of the printed wrap (tools/meshy/meshy_build.py --spec naga_xr prints it).
+	"naga_xr": {"body": ["Wrap NagaXR"], "rims": ["Rim Black"], "lip": ["Steel"], "recolor_ref": 0.018, "trim": [],
 		"exhaust_x": [-0.62, 0.62], "exhaust_y": 0.3, "exhaust_z": -0.12, "plate_y": 0.5, "plate_z": 0.0},
 }
 ## Slots that need a body paint surface / a rim surface. Everything else (lights, underglow,
@@ -36,8 +36,11 @@ const RIM_SLOTS := ["wheels"]
 ## Never picked as body paint by the largest-area fallback.
 const NOT_BODY := ["glass", "tyre", "tire", "rubber", "light", "lamp", "rim", "chrome", "steel", "black",
 	"trim", "carbon", "grille", "interior", "caliper", "arch", "disc", "mirror", "seat", "dash", "license"]
-const DEFAULT_REF := 0.3
-## Trim pixels at least this bright (luminance) take a custom paint; darker trim stays baked.
+## recolor_ref is LINEAR luminance (0.073 = sRGB 0.3 mid grey). Clamp range = sRGB 0.03..0.9.
+const DEFAULT_REF := 0.073
+const REF_MIN := 0.0025
+const REF_MAX := 0.8
+## Trim pixels at least this bright (linear luminance, = sRGB 0.58) take a custom paint; darker trim stays baked.
 const TRIM_RECOLOR_MIN := 0.3
 
 
@@ -231,8 +234,10 @@ static func _body_texture(model: Node, body: Array) -> Texture2D:
 	return null
 
 
-## Median luminance of the baked body texture where the body surfaces actually sample it (their UVs),
-## so recolouring keeps panel lines and shading but lands on the paint's own brightness.
+## Median LINEAR luminance of the baked body texture where the body surfaces actually sample it (their
+## UVs), so recolouring keeps panel lines and shading but lands on the paint's own brightness. Linear
+## because car_paint.gdshader divides the linear texel luminance by it: an sRGB median is too high and
+## every recolour came out darker than the paint bought (worst on near-black bodies).
 ## Same number tools/meshy/meshy_build.py prints as "wrap luminance median".
 static func measure_ref(model: Node, body: Array, tex: Texture2D) -> float:
 	var key := tex.get_instance_id()
@@ -262,11 +267,12 @@ static func measure_ref(model: Node, body: Array, tex: Texture2D) -> float:
 			var stride := maxi(1, uv.size() / 4000)
 			for i in range(0, uv.size(), stride):
 				var t := uv[i]
-				var c := img.get_pixel(clampi(int(fposmod(t.x, 1.0) * w), 0, w - 1), clampi(int(fposmod(t.y, 1.0) * h), 0, h - 1))
+				# Linear light, like the shader: `tex` is a source_color sampler, so it sees linear texels.
+				var c := img.get_pixel(clampi(int(fposmod(t.x, 1.0) * w), 0, w - 1), clampi(int(fposmod(t.y, 1.0) * h), 0, h - 1)).srgb_to_linear()
 				lums.append(0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b)
 		if lums.size() > 0:
 			lums.sort()
-			ref = clampf(lums[lums.size() / 2], 0.03, 0.9)
+			ref = clampf(lums[lums.size() / 2], REF_MIN, REF_MAX)
 	_refs[key] = ref
 	return ref
 

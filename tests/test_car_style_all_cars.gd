@@ -121,7 +121,7 @@ func test_every_catalog_car_has_a_full_rig() -> void:
 				runner.check(CarStyle.supports(car, id, slot), "%s supports %s" % [id, slot])
 		if CarStyle._body_texture(CarStyle._model(car), rig.body):
 			var ref := float(rig.get("recolor_ref", 0.0))
-			runner.check(ref > 0.03 and ref < 0.9, "%s: measured recolor_ref %.3f in range" % [id, ref])
+			runner.check(ref >= CarStyle.REF_MIN and ref <= CarStyle.REF_MAX, "%s: measured linear recolor_ref %.4f in range" % [id, ref])
 		var half: Vector2 = car.get_meta("half_extents")
 		var tip_z := half.y + float(rig.exhaust_z)
 		runner.check(tip_z > half.y * 0.6 and tip_z < half.y + 0.3, "%s: flames start at the rear (z %.2f of %.2f)" % [id, tip_z, half.y])
