@@ -20,6 +20,7 @@ const REBIND_KEY := KEY_I     # THROTTLE is rebound to this through the UI
 var _tree: SceneTree
 var _n := 0
 var _step := 0
+var _modes_seen := false
 var _wait := 0
 var _in_step := 0
 var _ok := 0
@@ -266,9 +267,15 @@ func _run_step(st: Settings) -> bool:
 			saved.load_from(_cfg)
 			_check(int(saved.keys.get("throttle", 0)) == REBIND_KEY, "the rebound THROTTLE key is saved (%s)" % [saved.keys])
 			_check(_screen() == "title", "closing settings does not start a run")
-			_key(KEY_ENTER)  # any key: car select
+			_key(KEY_ENTER)  # any key: mode select, then car select
 		14:
-			if not _until(_screen() == "select" and _select() != null, "Enter on the title opens car select"):
+			if not _modes_seen:
+				if not _until(_screen() == "modes", "Enter on the title opens mode select"):
+					return false
+				_modes_seen = true
+				_key(KEY_ENTER)  # ENDLESS (the default card): on to car select
+				return false
+			if not _until(_screen() == "select" and _select() != null, "Enter on mode select opens car select"):
 				return false
 			_sel_start = _select().index
 			_check(_sel_start == 0, "with no saved car the select starts on the default (index %d)" % _sel_start)

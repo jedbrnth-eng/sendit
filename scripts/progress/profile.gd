@@ -25,6 +25,7 @@ var goal_seed := 1
 var goal_counter := 0
 var crates: Array = []   # unopened level-up crates (Crates.roll dictionaries), oldest first
 var crate_seed := 1      # seeds crate rolls (Crates.seed_for), saved so a reload never rerolls
+var career := {}         # modes, contracts, achievements (Career; saved by CareerStore)
 
 
 func level() -> int:

@@ -54,4 +54,8 @@ Godot 4.7 on PATH as `godot` (or set `GODOT=/path/to/godot`). Run from the repo 
 - Crate contents are rolled when the crate is earned and stored in the profile (`Crates`), never at open time.
   Why: rolling at open would let a reload or a garage purchase reroll the reward.
 
+- Game modes live in `scripts/modes/` (rules pure + `ModeRunner`); contracts/achievements/daily in `Profile.career`
+  (`Career`, saved by `CareerStore`). Juice signals: `main.events` (`RunEvents`); never change `GapScorer` maths.
+  Why: GapScorer is a 1:1 port and `tests/test_run_events.gd` replays it with and without the hooks.
+
 Learned something durable about this repo? Add one line here in your PR.

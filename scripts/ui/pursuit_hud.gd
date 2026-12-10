@@ -4,8 +4,10 @@
 
 class_name PursuitHud extends CanvasLayer
 ## Pursuit overlay: bottom-centre PURSUIT panel (heat pips, cop count, nearest distance and the
-## split EVADE | BUSTED meter), red/blue edge strobe while a cop is on you, and call-outs for
-## PURSUIT / ESCAPED / BUSTED. Reads PoliceManager every frame; owns no game state.
+## split EVADE | BUSTED meter) and call-outs for PURSUIT / ESCAPED / BUSTED. Reads PoliceManager
+## every frame; owns no game state. The red/blue screen-edge lights are ScreenFx's (scripts/fx), one
+## effect for the whole game. With touch controls the panel moves into the free strip between the
+## steer pads and BRAKE (panel_rect), shrinking if it must, so no pad ever covers it.
 
 const DISPLAY := "res://assets/fonts/RussoOne-Regular.ttf"
 const BODY := "res://assets/fonts/ChakraPetch-Bold.ttf"
@@ -13,19 +15,9 @@ const RED := Color(1.0, 0.16, 0.2)
 const BLUE := Color(0.25, 0.5, 1.0)
 const CYAN := Color(0.3, 0.88, 1.0)
 const METER_W := 620.0
-const STROBE_SHADER := """
-shader_type canvas_item;
-uniform float red = 0.0;
-uniform float blue = 0.0;
-void fragment() {
-	vec2 d = (UV - 0.5) * vec2(1.78, 1.0);
-	float e = smoothstep(0.55, 1.1, length(d) * 1.1);
-	float left = smoothstep(0.62, 0.0, UV.x);
-	float right = smoothstep(0.38, 1.0, UV.x);
-	vec3 c = vec3(1.0, 0.08, 0.1) * red * left + vec3(0.15, 0.35, 1.0) * blue * right;
-	COLOR = vec4(c, e * max(red * left, blue * right) * 0.75);
-}
-"""
+const PANEL := Vector2(METER_W + 40, 150)   # panel size at scale 1
+const PANEL_BOTTOM := 28.0                  # desktop: gap under the panel
+const MIN_SCALE := 0.62                     # smallest the panel may shrink to between the pads
 
 var police: PoliceManager
 var session: RunSession
@@ -36,7 +28,8 @@ var _heat: Array[ColorRect] = []
 var _info: Label
 var _evade: ColorRect
 var _bust: ColorRect
-var _strobe: ShaderMaterial
+var _touch := false
+var _layout_key := Rect2()
 var _call: Control
 var _busted_box: Control
 var _display: Font
@@ -52,21 +45,13 @@ func _ready() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_root)
 
-	var edge := ColorRect.new()
-	edge.set_anchors_preset(Control.PRESET_FULL_RECT)
-	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sh := Shader.new()
-	sh.code = STROBE_SHADER
-	_strobe = ShaderMaterial.new()
-	_strobe.shader = sh
-	edge.material = _strobe
-	_root.add_child(edge)
+	add_child(_root)  # inset to the safe area on phones (MobileFeel)
+	_touch = TouchControls.wanted()
 
 	_panel = Control.new()
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(_panel, Control.PRESET_CENTER_BOTTOM, -METER_W * 0.5 - 20, -178, METER_W + 40, 150)
+	_place(_panel, Control.PRESET_CENTER_BOTTOM, -PANEL.x * 0.5, -PANEL.y - PANEL_BOTTOM, PANEL.x, PANEL.y)
 	_root.add_child(_panel)
 	var bg := ColorRect.new()
 	bg.color = Color(0.02, 0.02, 0.06, 0.55)
@@ -169,12 +154,54 @@ func _process(delta: float) -> void:
 		var n := police.chasers().size()
 		var near_txt := "%d M" % int(police.nearest_m) if police.nearest_m < 9999.0 else "--"
 		_info.text = "%d COP%s  ·  %s" % [n, "" if n == 1 else "S", near_txt]
-	# Edge strobe: only when a chaser is close enough that its lights would wash over you.
-	var k := 0.0
-	if pu.state == Pursuit.State.CHASE or pu.state == Pursuit.State.BUSTED:
-		k = clampf(1.0 - (police.nearest_m - 8.0) / 40.0, 0.0, 1.0)
-	_strobe.set_shader_parameter("red", k * LightBar.strobe(0, _t))
-	_strobe.set_shader_parameter("blue", k * LightBar.strobe(1, _t))
+	if _touch:
+		_layout_touch()
+
+
+## Touch layout: re-place the panel when the viewport or safe area changes (cheap no-op otherwise).
+func _layout_touch() -> void:
+	var vp := get_viewport()
+	if vp == null:
+		return
+	var safe := MobileSafeArea.rect(vp)
+	if safe == _layout_key:
+		return
+	_layout_key = safe
+	var r := panel_rect(vp.get_visible_rect().size, safe, true)
+	var k := r.size.x / PANEL.x
+	# _root sits on the safe area, so offsets are relative to its corner.
+	_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_panel.offset_left = r.position.x - safe.position.x
+	_panel.offset_top = r.position.y - safe.position.y
+	_panel.offset_right = _panel.offset_left + PANEL.x
+	_panel.offset_bottom = _panel.offset_top + PANEL.y
+	_panel.pivot_offset = Vector2.ZERO
+	_panel.scale = Vector2.ONE * k
+
+
+## Where the PURSUIT panel goes, in viewport units (pure; tests/test_integration_layout.gd).
+## Desktop: bottom centre, as always. Touch: centred in the free strip between the steer pads and
+## BRAKE on the bottom row (19.5:9 phones, 16:9), scaled down to fit; when that strip is too
+## narrow (4:3 iPads) it sits centred just above the pads instead. Never under a pad.
+static func panel_rect(vp_size: Vector2, safe: Rect2, touch: bool) -> Rect2:
+	if not touch:
+		return Rect2(Vector2((vp_size.x - PANEL.x) * 0.5, vp_size.y - PANEL_BOTTOM - PANEL.y), PANEL)
+	var z := TouchLayout.drive_zones(safe)
+	var m := TouchLayout.MARGIN
+	var left: float = (z.steer_right as Rect2).end.x + m
+	var right: float = (z.brake as Rect2).position.x - m
+	var bottom: float = safe.end.y - m
+	var k := minf(1.0, (right - left) / PANEL.x)
+	if k >= MIN_SCALE:
+		var sz := PANEL * k
+		return Rect2(Vector2(left + (right - left - sz.x) * 0.5, bottom - sz.y), sz)
+	var top := INF
+	for n in z:
+		if n != "pause":
+			top = minf(top, (z[n] as Rect2).position.y)
+	k = minf(1.0, (safe.size.x - 2.0 * m) / PANEL.x)
+	var s2 := PANEL * k
+	return Rect2(Vector2(safe.position.x + (safe.size.x - s2.x) * 0.5, top - m - s2.y), s2)
 
 
 func _on_busted() -> void:

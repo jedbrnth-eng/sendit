@@ -26,6 +26,22 @@ const DEFAULTS := {
 	"auto_quality": true, # AUTO: step quality down when frames run slow (QualityGovernor)
 	"mirror_size": 1,    # 0 small, 1 medium, 2 large
 	"replay": true,      # end-of-round highlight replay (scripts/replay)
+	"weather": 0,        # Weather.LABELS: 0 AUTO (random per run), 1.. a fixed variant
+	# Game feel (scripts/fx/fx_config.gd): 0 off, 1 lite (phone path), 2 full; and three switches.
+	"fx_speed": 2,       # speed post pass: streaks + vignette (lite), + radial blur (full)
+	"fx_particles": 2,   # tyre smoke, crash debris/glass, scrape sparks
+	"fx_shake": true,    # camera shake on near misses and at top speed
+	"fx_slowmo": true,   # slow-mo flash on a big near miss
+	"fx_flash": true,    # combo-colour edge flash, police light wash
+	# Touch / phone (scripts/mobile): SteerInput.Mode 0 pads, 1 tilt, 2 drag wheel.
+	"steer_mode": 0,
+	"tilt_sens": 1.0,    # 0.5..2.0: full lock at SteerInput.FULL_LOCK_DEG / this
+	"tilt_dead": 2.5,    # degrees of tilt that do nothing
+	"tilt_invert": false,
+	"auto_throttle": false,  # one-thumb play: always on the gas, hold BRAKE to slow
+	"haptics": true,     # Input.vibrate_handheld on gaps, banks, crashes, busts, crates
+	"perf_overlay": false,   # debug: FPS / frame ms / draw calls overlay (PerfOverlay)
+	"perf_log": false,       # debug: one CSV row per second to user://perf_log.csv
 }
 const DRAW_SCALE := [0.55, 0.8, 1.0]
 
@@ -67,16 +83,25 @@ static func clamp_value(key: String, v):
 	match key:
 		"master", "music", "sfx":
 			return clampf(float(v), 0.0, 1.0)
-		"shadows", "glow", "draw":
+		"shadows", "glow", "draw", "fx_speed", "fx_particles":
 			return clampi(int(v), 0, 2)
 		"fov":
 			return clampf(snappedf(float(v), 1.0), -10.0, 15.0)
-		"fullscreen", "hood_cam", "replay", "auto_quality":
+		"fullscreen", "hood_cam", "replay", "auto_quality", "fx_shake", "fx_slowmo", "fx_flash", "tilt_invert", \
+				"auto_throttle", "haptics", "perf_overlay", "perf_log":
 			return bool(v)
+		"steer_mode":
+			return clampi(int(v), 0, 2)
+		"tilt_sens":
+			return clampf(snappedf(float(v), 0.05), 0.5, 2.0)
+		"tilt_dead":
+			return clampf(snappedf(float(v), 0.5), 0.0, 8.0)
 		"mirrors":
 			return MirrorConfig.clamp_mode(v)
 		"mirror_size":
 			return MirrorConfig.clamp_size(v)
+		"weather":
+			return clampi(int(v), 0, Weather.LABELS.size() - 1)
 	return v
 
 
@@ -95,6 +120,7 @@ static func platform_defaults(is_mobile: bool) -> Dictionary:
 			d[k] = 0
 		d["mirrors"] = MirrorConfig.OFF
 		d["fullscreen"] = true
+		d.merge(FxConfig.defaults(true), true)
 	return d
 
 
@@ -298,7 +324,12 @@ func apply(tree: SceneTree = null) -> void:
 	Highway.draw_scale = DRAW_SCALE[gfx.get_value("draw")]
 	ChaseCamera.fov_offset = get_value("fov")
 	ChaseCamera.start_hood = get_value("hood_cam")
+	FxConfig.apply_values(values)
+	if LaunchArgs.has("fx"):  # --fx=off|lite|full: proof and perf runs
+		FxConfig.apply_override(String(LaunchArgs.get_value("fx")))
 	apply_keys()
+	if LaunchArgs.has("frame-rate"):  # perf experiments only; phones run at the display link's 60 Hz
+		Engine.max_fps = frame_cap(String(LaunchArgs.get_value("frame-rate", "")))
 	if DisplayServer.get_name() != "headless" and not LaunchArgs.has("capture") and not LaunchArgs.has("windowed") \
 			and not mobile:
 		var want := DisplayServer.WINDOW_MODE_FULLSCREEN if get_value("fullscreen") else DisplayServer.WINDOW_MODE_WINDOWED
@@ -308,6 +339,13 @@ func apply(tree: SceneTree = null) -> void:
 		tree.root.positional_shadow_atlas_size = 4096 if gfx.get_value("shadows") >= 2 else 0
 		tree.call_group(NightEnvironment.GROUP, "apply_settings", gfx)
 		tree.call_group(Mirrors.GROUP, "apply_settings", gfx)
+		tree.call_group(MobileFeel.GROUP, "refresh_settings")  # steering, haptics, perf overlay
+
+
+## --frame-rate=<n> -> Engine.max_fps (pure; 0 or junk = uncapped). The phone frame rate itself is
+## set by the iOS build (scripts/export_ios.sh: 60 Hz display link); docs/IOS.md has the numbers.
+static func frame_cap(arg: String) -> int:
+	return maxi(int(arg), 0) if arg.is_valid_int() else 0
 
 
 func _bus(name: StringName, v: float) -> void:
