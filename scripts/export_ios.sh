@@ -48,6 +48,17 @@ EOF
 restore
 trap - EXIT
 [ -d "$OUT/SendIt.xcodeproj" ] || { echo "export failed: no $OUT/SendIt.xcodeproj"; exit 1; }
+# Frame pacing: Godot's template sets CADisableMinimumFrameDurationOnPhone=true, which unlocks
+# 120 Hz on ProMotion iPhones. Measured on an iPhone 17 Pro Max (docs/IOS.md, Performance): 120 fps
+# heats the phone and drops to an uneven 50-60 fps after ~40 s, and a game-side 60 fps cap under a
+# 120 Hz display link presents frames 8 ms / 25 ms apart (judder). Turning the key off makes iOS
+# drive the game at a vsynced 60 Hz: even pacing, cooler phone. IOS_PROMOTION=1 keeps 120 Hz.
+PLIST="$OUT/SendIt/SendIt-Info.plist"
+if [ -f "$PLIST" ] && [ "${IOS_PROMOTION:-0}" != "1" ]; then
+	/usr/libexec/PlistBuddy -c "Set :CADisableMinimumFrameDurationOnPhone false" "$PLIST" \
+		|| /usr/libexec/PlistBuddy -c "Add :CADisableMinimumFrameDurationOnPhone bool false" "$PLIST"
+	echo "FRAME_PACING 60 Hz (CADisableMinimumFrameDurationOnPhone=false)"
+fi
 echo "XCODE_PROJECT $OUT/SendIt.xcodeproj"
 
 # Godot 4.7.2's official simulator library is x86_64 only (despite the folder name

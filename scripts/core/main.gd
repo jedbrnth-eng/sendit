@@ -134,6 +134,7 @@ func _ready() -> void:
 	pursuit_hud.bind(police, session)
 	events.bind_scorer(scorer)
 	mode_runner = ModeRunner.attach(self)  # before session.state_changed -> _on_state (bonuses first)
+	add_child(MobileFeel.new())  # haptics, perf overlay/log, HUD safe area, background pause
 	if TouchControls.wanted():  # phones/tablets, or --touch: on-screen pads + menu buttons
 		var tc := TouchControls.new()
 		tc.main = self
