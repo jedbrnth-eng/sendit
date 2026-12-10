@@ -75,6 +75,11 @@ const MODELS := [
 	[M + "hatch_wren.glb", 3.80, 1.80, 3, 1.00, 0, false],   # Yellow city hatchback
 	[M + "hatch_xeno.glb", 4.10, 1.80, 3, 1.00, 0, false],   # Silver rally hatchback
 	[M + "taxi_amber.glb", 4.70, 1.85, 2, 1.00, 0, false],   # Yellow taxi
+	[M + "coupe_rivo.glb", 4.55, 1.85, 2, 1.05, 0, false],   # Purple-blue fade 90s sports coupe
+	[M + "coupe_stellan.glb", 4.65, 1.85, 2, 1.05, 0, false],   # Navy 60s fastback
+	[M + "coupe_brisa.glb", 4.60, 1.85, 2, 1.05, 0, false],   # Blue 80s coupe
+	[M + "sedan_galen.glb", 5.40, 1.85, 3, 1.00, 0, false],   # Blue 70s sedan with a white roof
+	[M + "coupe_caro.glb", 4.30, 1.85, 2, 1.05, 0, false],   # White 80s hatch coupe
 	# --- Meshy community cars (end) ---
 ]
 # Fictional paint pool: mostly the greys/whites/darks real traffic is, plus a few loud ones.

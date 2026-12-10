@@ -74,6 +74,13 @@ CARS = {
     "police_suv_slick": {"slot": "police_832", "desc": "Black and white police SUV", "length": 5.0, "tris": 24000, "police": True, "heat": 5, "drop": "the 5.4M-face scan comes out as a smeared black blob after decimation (texture and body melt together)"},
     "police_coupe_bw": {"slot": "police_862", "desc": "Black and white police interceptor", "length": 4.8, "tris": 20000, "police": True, "drop": "1.3k-face low-poly model: far cruder than the scanned cars and under the 10k police floor"},
     "police_sedan_blue": {"slot": "police_864", "desc": "White and blue police sedan", "length": 4.6, "tris": 20000, "police": True, "blank": [F(-0.08, 0.08, 0.59, 0.73), F(-0.2, 0.2, 0.8, 0.98), R(-0.08, 0.08, 0.88, 1.02), R(-0.4, 0.4, 1.02, 1.14), S(-0.52, -0.02, 0.55, 0.98, (0.86, 0.87, 0.88)), S(0.25, 0.9, 0.3, 0.47, (0.86, 0.87, 0.88)), S(1.12, 1.7, 0.93, 1.13), (-0.7, 0.7, -0.9, 0.9, 1.3, 2.0)], "lamps": {"tail": [R(-0.85, -0.38, 0.79, 0.96), R(0.38, 0.85, 0.79, 0.96)]}, "drop": "department crest and lettering cover doors, bonnet and roof; painting them out left visible smears over the livery"},
+    # --- car pack 2 (CC0 community models, tools/meshy/README.md): coupes, wagons and classics for variety
+    "coupe_rivo": {"slot": "g2_16", "desc": "Purple-blue fade 90s sports coupe", "length": 4.55, "blank": [F(-0.21, 0.19, 0.29, 0.51), R(-0.25, 0.26, 0.41, 0.56)], "lamps": {"head": [F(-0.87, -0.31, 0.58, 0.74), F(0.30, 0.86, 0.58, 0.74)], "tail": [R(-0.77, -0.38, 0.78, 0.96), R(0.28, 0.75, 0.78, 0.96)]}},
+    "coupe_stellan": {"slot": "g2_7", "desc": "Navy 60s fastback", "length": 4.65, "blank": [F(-0.17, 0.17, 0.63, 0.79), R(-0.12, 0.12, 0.66, 0.86)], "lamps": {"tail": [R(-0.78, -0.35, 0.66, 0.87), R(0.35, 0.78, 0.66, 0.87)]}},
+    "coupe_auron": {"slot": "t2_19", "desc": "White rally coupe with side stripes", "length": 4.35, "drop": "real model name printed on both plates, bonnet and boot, plus rally number decals down both flanks"},
+    "coupe_brisa": {"slot": "t2_29", "desc": "Blue 80s coupe", "length": 4.6, "blank": [F(-0.10, 0.10, 0.50, 0.72), F(-0.21, 0.21, 0.33, 0.49), R(-0.10, 0.10, 0.75, 0.92), R(-0.31, 0.31, 0.61, 0.80), S(0.5, 1.0, 0.45, 0.64)]},
+    "sedan_galen": {"slot": "t2_33", "desc": "Blue 70s sedan with a white roof", "length": 5.4, "blank": [F(-0.09, 0.09, 1.0, 1.17), R(-0.23, 0.25, 0.71, 0.94), S(-1.25, -0.85, 0.55, 0.72)], "lamps": {"head": [F(-0.96, -0.40, 0.63, 0.91), F(0.39, 0.96, 0.63, 0.91)], "tail": [R(-0.96, -0.34, 0.75, 0.94), R(0.34, 0.98, 0.75, 0.94)]}},
+    "coupe_caro": {"slot": "t2_37", "desc": "White 80s hatch coupe", "length": 4.3, "blank": [F(-0.09, 0.08, 0.57, 0.71), F(-0.31, 0.28, 0.27, 0.46), R(-0.30, 0.31, 0.54, 0.73), R(-0.07, 0.09, 0.75, 0.89)], "lamps": {"tail": [R(-0.74, -0.38, 0.58, 0.78), R(0.36, 0.72, 0.58, 0.78)]}},
 }
 
 
@@ -98,6 +105,13 @@ CLASS = {
     "semi": {"width": 2.5, "weight": 1, "speed": 0.82, "lane": -1},
     "box": {"width": 2.45, "weight": 2, "speed": 0.8, "lane": -1},
     "police": {"width": 1.95, "heat": 3},
+    "coupe": {"width": 1.85, "weight": 2, "speed": 1.05, "lane": 0},
+    "wagon": {"width": 1.85, "weight": 2, "speed": 1.0, "lane": 0},
+    "muscle": {"width": 1.9, "weight": 2, "speed": 1.05, "lane": 0},
+    "sport": {"width": 1.9, "weight": 2, "speed": 1.1, "lane": 0},
+    "limo": {"width": 1.95, "weight": 1, "speed": 0.95, "lane": 0},
+    "mpv": {"width": 1.95, "weight": 2, "speed": 0.95, "lane": 0},
+    "truck": {"width": 2.5, "weight": 1, "speed": 0.82, "lane": -1},
 }
 
 

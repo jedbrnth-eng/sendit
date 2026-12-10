@@ -15,7 +15,7 @@ const DEFAULT_ID := "voltage"
 const ALIASES := {"naga": "naga_xr"}
 ## Garage cars built from Meshy community models (CC0; tools/meshy/specs/<id>.py). Tests hold each one to
 ## the community budgets, credits and lamp rules (tests/test_meshy_community.gd, test_meshy_lamps.gd).
-const COMMUNITY := ["zenko", "okari", "halo", "vesper", "calyx", "korra", "soren", "tama"]
+const COMMUNITY := ["zenko", "okari", "halo", "vesper", "calyx", "korra", "soren", "tama", "aeris", "rucker", "brawn", "vantor"]
 
 ## hitbox = collision half extents (x half width without mirrors, z half length), metres. It must
 ## cover the body measured from the mesh (CarModel body_half_width; tests/test_contacts_yaw.gd).
@@ -146,6 +146,42 @@ const VEHICLES := [
 		"scrape_crash_kmh": 27.0, "crash_keep": 0.92, "roll": 0.070,
 		"paints": {}, "coat": ["Paint Tama"], "signature": false, "engine": "rotary",
 		"hood_cam": Vector3(0, 1.25, -0.65), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 1.30,
+	},
+	{
+		"id": "aeris", "name": "AERIS GT", "tagline": "Long-nose grand tourer concept. Glides at the top end, slow to turn.",
+		"model": "res://assets/cars/aeris/aeris.glb", "length": 4.70, "wheels": 4,
+		"hitbox": Vector2(1.18, 2.35),
+		"max_kmh": 322.0, "accel": 9.9, "steer_rate": 1.80, "brake_decel": 17.0,
+		"scrape_crash_kmh": 30.0, "crash_keep": 0.98, "roll": 0.040,
+		"paints": {}, "coat": ["Paint Aeris"], "signature": false, "engine": "v8",
+		"hood_cam": Vector3(0, 1.00, -1.00), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 1.02,
+	},
+	{
+		"id": "rucker", "name": "RUCKER 70", "tagline": "Seventies muscle coupe. Huge shove, lazy steering, built like a safe.",
+		"model": "res://assets/cars/rucker/rucker.glb", "length": 4.75, "wheels": 4,
+		"hitbox": Vector2(1.18, 2.38),
+		"max_kmh": 296.0, "accel": 10.6, "steer_rate": 1.70, "brake_decel": 15.0,
+		"scrape_crash_kmh": 38.0, "crash_keep": 1.15, "roll": 0.070,
+		"paints": {}, "coat": ["Paint Rucker"], "signature": false, "engine": "v8",
+		"hood_cam": Vector3(0, 1.15, -1.00), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 0.80,
+	},
+	{
+		"id": "brawn", "name": "BRAWN SR", "tagline": "Modern muscle with a bonnet stripe. Brutal launch, heavy nose.",
+		"model": "res://assets/cars/brawn/brawn.glb", "length": 4.95, "wheels": 4,
+		"hitbox": Vector2(1.18, 2.48),
+		"max_kmh": 315.0, "accel": 10.9, "steer_rate": 1.75, "brake_decel": 16.0,
+		"scrape_crash_kmh": 37.0, "crash_keep": 1.12, "roll": 0.060,
+		"paints": {}, "coat": ["Paint Brawn"], "signature": false, "engine": "v8",
+		"hood_cam": Vector3(0, 1.20, -1.10), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 0.85,
+	},
+	{
+		"id": "vantor", "name": "VANTOR GT", "tagline": "Liquid-silver 2+2 coupe. Balanced and quick everywhere.",
+		"model": "res://assets/cars/vantor/vantor.glb", "length": 4.75, "wheels": 4,
+		"hitbox": Vector2(1.18, 2.38),
+		"max_kmh": 312.0, "accel": 10.1, "steer_rate": 2.00, "brake_decel": 16.5,
+		"scrape_crash_kmh": 32.0, "crash_keep": 1.02, "roll": 0.045,
+		"paints": {}, "coat": ["Paint Vantor"], "signature": false, "engine": "i6t",
+		"hood_cam": Vector3(0, 1.10, -1.00), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 1.05,
 	},
 ]
 

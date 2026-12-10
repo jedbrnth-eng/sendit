@@ -47,6 +47,10 @@ const ITEMS := [
 	{"id": "car_korra", "slot": "car", "name": "KORRA R4", "level": 4, "price": 2000, "car": "korra"},
 	{"id": "car_soren", "slot": "car", "name": "SOREN GT", "level": 6, "price": 3000, "car": "soren"},
 	{"id": "car_tama", "slot": "car", "name": "TAMA RR", "level": 8, "price": 4000, "car": "tama"},
+	{"id": "car_rucker", "slot": "car", "name": "RUCKER 70", "level": 11, "price": 6000, "car": "rucker"},
+	{"id": "car_vantor", "slot": "car", "name": "VANTOR GT", "level": 16, "price": 9000, "car": "vantor"},
+	{"id": "car_brawn", "slot": "car", "name": "BRAWN SR", "level": 22, "price": 12500, "car": "brawn"},
+	{"id": "car_aeris", "slot": "car", "name": "AERIS GT", "level": 35, "price": 21000, "car": "aeris"},
 	# --- paint colour ---
 	{"id": "paint_factory", "slot": "paint", "name": "Factory", "level": 1, "price": 0, "color": Color(0, 0, 0, 0)},
 	{"id": "paint_black", "slot": "paint", "name": "Midnight Black", "level": 1, "price": 400, "color": Color(0.012, 0.012, 0.016)},
