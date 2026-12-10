@@ -140,7 +140,8 @@ func _card(id: String, i: int) -> Control:
 	_place(title_l, 22, 146, CARD_W - 40, 44)
 	var blurb := _label(b, _semi, 21, Color(1, 1, 1, 0.78))
 	blurb.text = String(d.blurb)
-	_place(blurb, 24, 198, CARD_W - 44, 120)
+	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_place(blurb, 24, 198, CARD_W - 48, 130)
 	var foot := _label(b, _body, 22, col)
 	foot.text = footer_text(id, profile, endless_best)
 	foot.autowrap_mode = TextServer.AUTOWRAP_WORD

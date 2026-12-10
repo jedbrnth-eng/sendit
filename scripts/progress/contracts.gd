@@ -15,7 +15,8 @@ class_name Contracts
 
 const COUNT := 3
 const TIERS := 5
-## kind: [how progress adds up ("sum" | "max"), targets per tier, text with %s for the target]
+## kind: [how progress adds up ("sum" | "max"), targets per tier, text with %s for the target,
+##        optional text for a target of 1]
 const KINDS := {
 	"combo_mult": ["max", [4, 6, 8, 10, 10], "Bank a x%s combo"],
 	"bus": ["sum", [3, 5, 8, 12, 16], "Near-miss %s buses"],
@@ -29,8 +30,8 @@ const KINDS := {
 	"score_run": ["max", [10000, 25000, 50000, 90000, 150000], "Bank %s points in one run"],
 	"gates": ["sum", [3, 5, 8, 10, 14], "Pass %s time attack gates"],
 	"zen_km": ["sum", [5, 8, 12, 16, 20], "Cruise %s km in Zen"],
-	"police_survive": ["sum", [1, 1, 2, 2, 3], "Survive Police Escape %s time(s)"],
-	"daily": ["sum", [1, 1, 2, 2, 3], "Play the Daily Challenge %s time(s)"],
+	"police_survive": ["sum", [1, 1, 2, 2, 3], "Survive Police Escape %s times", "Survive a Police Escape run"],
+	"daily": ["sum", [1, 1, 2, 2, 3], "Play the Daily Challenge %s times", "Play the Daily Challenge"],
 }
 
 
@@ -49,8 +50,11 @@ static func reward_credits(tier: int) -> int:
 static func text(kind: String, target: int) -> String:
 	if not KINDS.has(kind):
 		return "?"
+	var row: Array = KINDS[kind]
+	if target == 1 and row.size() > 3:
+		return String(row[3])
 	var t := UnlockCatalog._fmt(target) if target >= 10000 else str(target)
-	return String(KINDS[kind][2]) % t
+	return String(row[2]) % t
 
 
 ## Roll contract number n (deterministic), avoiding the kinds in `taken`.

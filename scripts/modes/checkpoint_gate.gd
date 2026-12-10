@@ -8,7 +8,7 @@ class_name CheckpointGate extends Node3D
 ## counts. Built in code from RoadSpec so it always spans the real road.
 
 const CYAN := Color(0.3, 0.88, 1.0)
-const HEIGHT := 6.2
+const HEIGHT := 7.0
 
 var bonus_s := 20.0
 var index := 0
@@ -33,10 +33,10 @@ func _ready() -> void:
 	_beam_mat.emission_energy_multiplier = 3.0
 	for x in [x0, x1]:
 		_box(Vector3(x, HEIGHT * 0.5, 0), Vector3(0.45, HEIGHT, 0.45), post_mat)
-		_box(Vector3(x, HEIGHT * 0.5, 0), Vector3(0.12, HEIGHT - 0.4, 0.5), _beam_mat)  # lit strip
+		_box(Vector3(x, HEIGHT * 0.5, 0), Vector3(0.55, HEIGHT - 0.4, 0.2), _beam_mat)  # lit strip, reads from far
 	_box(Vector3(mid, HEIGHT, 0), Vector3(span + 0.45, 0.7, 0.5), post_mat)
-	_box(Vector3(mid, HEIGHT - 0.42, 0), Vector3(span, 0.14, 0.52), _beam_mat)
-	_box(Vector3(mid, HEIGHT + 0.42, 0), Vector3(span, 0.14, 0.52), _beam_mat)
+	_box(Vector3(mid, HEIGHT - 0.45, 0), Vector3(span, 0.22, 0.52), _beam_mat)
+	_box(Vector3(mid, HEIGHT + 0.45, 0), Vector3(span, 0.22, 0.52), _beam_mat)
 	var lbl := Label3D.new()
 	lbl.text = "CHECKPOINT %d   +%d S" % [index + 1, int(round(bonus_s))]
 	lbl.font = load("res://assets/fonts/RussoOne-Regular.ttf")

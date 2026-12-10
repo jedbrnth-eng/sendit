@@ -67,6 +67,8 @@ func test_contract_progress_sum_and_max() -> void:
 		"gate contracts only count in time attack")
 	runner.check(Contracts.amount("zen_km", _run({"mode": "zen"})) == 5, "zen km floor")
 	runner.check(Contracts.amount("police_survive", _run({"mode": "police", "survived": true})) == 1, "survived police escape")
+	runner.check(Contracts.text("police_survive", 1) == "Survive a Police Escape run" and Contracts.text("daily", 2) == "Play the Daily Challenge 2 times", "singular / plural text")
+	runner.check(Contracts.text("score_run", 25000) == "Bank 25,000 points in one run", "big numbers get commas")
 	runner.check(Contracts.amount("escape_heat", _run({"max_escape_heat": 4})) == 4, "escape heat")
 
 
@@ -211,6 +213,10 @@ func test_results_and_select_text() -> void:
 	runner.check(String(lines.back()[0]).begins_with("SURVIVED") and "2 WAVES" in String(lines.back()[0]), "police lines")
 	var dl := ModeResults.mode_lines("daily", {"mode_best": 1, "daily": {"ranked": false, "today": 4200}}, {})
 	runner.check("PRACTICE" in String(dl[1][0]) and "4,200" in String(dl[2][0]), "daily practice lines")
+	var al := ModeResults.mode_lines("daily", {"mode_best": 1, "daily": {"ranked": false}}, {"assisted": true})
+	runner.check("NOT RANKED" in String(al[1][0]), "autopilot daily says not ranked")
+	var rl := ModeResults.mode_lines("daily", {"mode_best": 1, "daily": {"ranked": true, "best": 5000, "new_best": true, "key": "2026-12-10", "streak": 2}}, {})
+	runner.check("RANKED RUN" in String(rl[1][0]) and "NEW!" in String(rl[2][0]) and "2 DAYS" in String(rl[3][0]), "ranked daily lines")
 	var p := _profile()
 	runner.check(ModeSelect.footer_text("time", p) == "NO RUNS YET", "no best yet")
 	p.career.mode_best["time"] = 15000

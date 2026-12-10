@@ -153,7 +153,9 @@ static func mode_lines(mode: String, s: Dictionary, ex: Dictionary) -> Array:
 			out.append(["NO COPS  ·  NO LIMITS", false])
 		"daily":
 			var dd: Dictionary = s.get("daily", {})
-			if bool(dd.get("ranked", false)):
+			if bool(ex.get("assisted", false)):
+				out.append(["AUTOPILOT PREVIEW  ·  NOT RANKED", true])
+			elif bool(dd.get("ranked", false)):
 				out.append(["RANKED RUN  ·  %s" % String(dd.get("key", "")), true])
 				out.append(["DAILY BEST  %s%s" % [Hud._fmt(int(dd.get("best", 0))), "  ·  NEW!" if bool(dd.get("new_best", false)) else ""], false])
 			else:

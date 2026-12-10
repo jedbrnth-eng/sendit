@@ -196,7 +196,8 @@ func _free_old_gates() -> void:
 ## The mode's part of the run stats (Career.run_stats extra).
 func extra_stats() -> Dictionary:
 	return {"mode": mode, "gates": ta.gates if ta else 0, "survived": survived,
-		"daily_ranked": daily_ranked, "daily_key": daily_key, "waves": pe.wave if pe else 0}
+		"daily_ranked": daily_ranked, "daily_key": daily_key, "waves": pe.wave if pe else 0,
+		"assisted": assisted}
 
 
 ## Wrecks left as the HUD should say it (0 = say nothing: Zen has no limit).

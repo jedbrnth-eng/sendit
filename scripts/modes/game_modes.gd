@@ -24,19 +24,19 @@ const DEFAULT := "endless"
 ## rules: duration_s, max_wrecks, police (spawn cops at all), hot_start (pursuit at GO).
 const DEFS := {
 	"endless": {"name": "ENDLESS", "tag": "THE CLASSIC", "color": Color(1.0, 0.82, 0.35),
-		"blurb": "Three minutes of night highway.\nChain gaps, bank the combo,\nlose the cops if they see you.",
+		"blurb": "Three minutes of night highway. Chain gaps, bank the combo, lose the cops if they see you.",
 		"duration_s": 180.0, "max_wrecks": 3, "police": true, "hot_start": false},
 	"police": {"name": "POLICE ESCAPE", "tag": "START HOT", "color": Color(1.0, 0.24, 0.32),
-		"blurb": "You start with a cop on your tail.\nEvery escape brings a hotter chase\nand more roadblocks. Survive 4:00.",
+		"blurb": "A cop is on your tail from GO. Every escape brings a hotter chase. Survive 4:00.",
 		"duration_s": 240.0, "max_wrecks": 3, "police": true, "hot_start": true},
 	"time": {"name": "TIME ATTACK", "tag": "BEAT THE CLOCK", "color": Color(0.3, 0.88, 1.0),
-		"blurb": "60 seconds on the clock.\nEvery checkpoint gate adds time,\nevery gap adds a little more.",
+		"blurb": "60 seconds on the clock. Every checkpoint gate adds time, every gap a little more.",
 		"duration_s": 60.0, "max_wrecks": 3, "police": false, "hot_start": false},
 	"zen": {"name": "ZEN CRUISE", "tag": "NO COPS, NO RUSH", "color": Color(0.55, 1.0, 0.6),
-		"blurb": "No police. No wreck limit.\nFive minutes to find your line\nthrough the traffic.",
+		"blurb": "No police. No wreck limit. Five minutes to find your line through the traffic.",
 		"duration_s": 300.0, "max_wrecks": 0, "police": false, "hot_start": false},
-	"daily": {"name": "DAILY CHALLENGE", "tag": "SAME ROAD FOR EVERYONE", "color": Color(1.0, 0.24, 0.52),
-		"blurb": "Today's traffic, seeded by the date.\nYour first run of the day is\nthe ranked one. Make it count.",
+	"daily": {"name": "DAILY CHALLENGE", "tag": "ONE SHOT A DAY", "color": Color(1.0, 0.24, 0.52),
+		"blurb": "Today's traffic, the same for everyone. Your first run of the day is the ranked one.",
 		"duration_s": 180.0, "max_wrecks": 3, "police": true, "hot_start": false},
 }
 
