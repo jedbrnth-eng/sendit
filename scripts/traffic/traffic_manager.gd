@@ -108,6 +108,15 @@ const MODELS := [
 	[M + "flat_pladda.glb", 8.00, 2.40, 2, 0.85, -1, false],   # Red stake-bed truck
 	[M + "box_quarry.glb", 8.50, 2.45, 2, 0.80, -1, false],   # White box truck
 	[M + "camper_rhona.glb", 6.00, 2.20, 1, 0.85, -1, false],   # Pale blue panel-van camper
+	[M + "sedan_arden.glb", 4.30, 1.85, 3, 1.00, 0, false],   # Pale blue seventies saloon
+	[M + "sedan_bellow.glb", 4.85, 1.85, 3, 1.00, 0, false],   # White nineties saloon
+	[M + "sedan_cairn.glb", 4.40, 1.85, 3, 1.00, 0, false],   # Red eighties saloon
+	[M + "sedan_delph.glb", 4.80, 1.85, 3, 1.00, 0, false],   # White modern fastback saloon
+	[M + "sedan_eyre.glb", 6.00, 1.85, 3, 1.00, 0, false],   # Dark green seventies limousine
+	[M + "sedan_fenwick.glb", 4.40, 1.85, 3, 1.00, 0, false],   # White seventies saloon
+	[M + "sedan_gorran.glb", 4.80, 1.85, 3, 1.00, 0, false],   # Grey-blue fifties saloon
+	[M + "sedan_hythe.glb", 4.10, 1.85, 3, 1.00, 0, false],   # Red seventies saloon
+	[M + "sedan_ilsley.glb", 4.70, 1.85, 3, 1.00, 0, false],   # Silver modern saloon
 	# --- Meshy community cars (end) ---
 ]
 # Fictional paint pool: mostly the greys/whites/darks real traffic is, plus a few loud ones.

@@ -18,6 +18,7 @@ const MODELS := [
 	[M + "police_suv_white.glb", 4.90, 1.95, 3],   # White police SUV
 	[M + "police_sedan_sheriff.glb", 5.30, 1.95, 3],   # Black and white eighties sheriff sedan
 	[M + "police_sedan_city.glb", 5.30, 1.95, 3],   # White city police sedan
+	[M + "police_sedan_check.glb", 4.70, 1.95, 4],   # Yellow and blue chequered patrol saloon
 	# --- Meshy community police (end) ---
 ]
 
