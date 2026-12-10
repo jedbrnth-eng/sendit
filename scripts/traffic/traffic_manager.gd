@@ -92,6 +92,12 @@ const MODELS := [
 	[M + "wagon_abner.glb", 5.00, 1.85, 2, 1.00, 0, false],   # White luxury estate
 	[M + "wagon_brede.glb", 4.20, 1.85, 2, 1.00, 0, false],   # White compact estate
 	[M + "mpv_harte.glb", 5.00, 1.95, 2, 0.95, 0, false],   # Maroon family minivan
+	[M + "tow_bram.glb", 9.40, 2.45, 1, 0.85, -1, false],   # Yellow heavy wrecker
+	[M + "tow_corra.glb", 8.00, 2.45, 1, 0.85, -1, false],   # Orange recovery truck
+	[M + "fire_dunmore.glb", 9.60, 2.50, 1, 0.90, -1, false],   # Red six-wheel airport fire tender
+	[M + "fire_ember.glb", 10.20, 2.50, 1, 0.90, -1, false],   # Red pumper fire engine
+	[M + "fire_fallon.glb", 9.00, 2.50, 1, 0.90, -1, false],   # Red rescue fire truck
+	[M + "fire_garrow.glb", 10.00, 2.50, 1, 0.90, -1, false],   # Red and cream fire engine
 	# --- Meshy community cars (end) ---
 ]
 # Fictional paint pool: mostly the greys/whites/darks real traffic is, plus a few loud ones.

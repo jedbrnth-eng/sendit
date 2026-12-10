@@ -108,6 +108,12 @@ CARS = {
     "van_gilly": {"slot": "t2_523", "desc": "Light blue compact van", "length": 4.5, "blank": [F(-0.15, 0.15, 1.06, 1.18), F(-0.25, 0.26, 0.68, 0.84), R(-0.19, 0.22, 0.60, 0.72)], "lamps": {"body_diff": 0.22, "head": [F(-0.91, -0.38, 0.86, 1.10), F(0.38, 0.92, 0.86, 1.10)], "tail": [R(-0.92, -0.51, 0.89, 1.08), R(0.52, 0.93, 0.89, 1.08)]}, "drop": "faceted, crumpled rear quarter and black shards at the rear bumper at close range"},
     "mpv_harte": {"slot": "t2_524", "desc": "Maroon family minivan", "length": 5.0, "blank": [F(-0.14, 0.14, 0.63, 0.84), R(-0.45, 0.39, 0.98, 1.11)], "lamps": {"body_diff": 0.22, "head": [F(-0.88, -0.47, 0.64, 0.84), F(0.47, 0.86, 0.64, 0.84)], "tail": [R(-0.91, -0.72, 0.74, 1.08), R(0.71, 0.91, 0.74, 1.08)]}},
     "wagon_isolde": {"slot": "t2_525", "desc": "Lime green estate", "length": 4.7, "drop": "texture reads as a green/brown camouflage mess (lime glass, brown bonnet) under any light"},
+    "tow_bram": {"slot": "t3_2", "desc": "Yellow heavy wrecker", "length": 9.4, "tris": 32000, "wheel_r": 0.52},
+    "tow_corra": {"slot": "t3_14", "desc": "Orange recovery truck", "length": 8.0, "tris": 30000, "wheel_r": 0.45, "yaw": 180.0},
+    "fire_dunmore": {"slot": "t3_33", "desc": "Red six-wheel airport fire tender", "length": 9.6, "tris": 32000, "wheel_r": 0.55},
+    "fire_ember": {"slot": "t3_35", "desc": "Red pumper fire engine", "length": 10.2, "tris": 32000, "wheel_r": 0.52, "width_scale": 0.93},
+    "fire_fallon": {"slot": "t3_38", "desc": "Red rescue fire truck", "length": 9.0, "tris": 32000, "wheel_r": 0.52, "width_scale": 0.93},
+    "fire_garrow": {"slot": "t3_39", "desc": "Red and cream fire engine", "length": 10.0, "tris": 32000, "wheel_r": 0.52, "width_scale": 0.86, "height_scale": 0.9},
 }
 
 
@@ -139,6 +145,8 @@ CLASS = {
     "limo": {"width": 1.95, "weight": 1, "speed": 0.95, "lane": 0},
     "mpv": {"width": 1.95, "weight": 2, "speed": 0.95, "lane": 0},
     "truck": {"width": 2.5, "weight": 1, "speed": 0.82, "lane": -1},
+    "fire": {"width": 2.5, "weight": 1, "speed": 0.9, "lane": -1},
+    "tow": {"width": 2.45, "weight": 1, "speed": 0.85, "lane": -1},
 }
 
 
