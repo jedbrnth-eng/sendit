@@ -54,10 +54,14 @@ REGIONS = [   # boxes: (a0, a1, z0, z1), a = x on the front/rear faces, y on the
 DECAL = None
 
 
+DARK_PAINT = True   # near-black paint: keep it repaintable (see meshy_build PAINT_LIFT)
+LIFT_KEEP_PCT = 90   # let the top 10 % of baked highlights clip so custom paint reads (factory checked by eye)
+
+
 def is_paint(col, sat, mx):
     ref = np.array([0.070, 0.080, 0.090], np.float32)
     n = col / np.maximum(np.linalg.norm(col, axis=1, keepdims=True), 1e-4)
-    return ((n @ (ref / np.linalg.norm(ref))) > 0.96) & (mx > 0.032)
+    return ((n @ (ref / np.linalg.norm(ref))) > 0.96) & (mx > 0.02) & (mx < 0.3)   # not the chrome
 
 
 def is_head(col, sat, mx):

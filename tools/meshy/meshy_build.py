@@ -138,6 +138,10 @@ glass = FS.keep_regions(glass, pairs, area, 0.01)
 # that also carries a little paint keeps its paint colour; only the gloss changes.
 grow = (z > S.GLASS["z_min"] - 0.3) & (y > S.GLASS["y"][0] - 0.3) & (y < S.GLASS["y"][1] + 0.3) \
     & (nrm[:, 2] > -0.3) & FS.agree(is_glass, smp, 0.5)   # not onto a black bonnet or tail panel
+if getattr(S, "DARK_PAINT", False):
+    # On a near-black car the roof is as dark as the glass, so the grow crept over it and the roof
+    # became Glass (it kept the factory black under any custom paint). Panes are never flat on top.
+    grow &= nrm[:, 2] < 0.88
 glass = FS.dilate(glass, pairs, grow, 60)
 livery = S.is_paint(col, sat, mx)
 idx = np.ones(n, np.int32)                  # trim
@@ -180,12 +184,63 @@ lum = col @ np.array([0.2126, 0.7152, 0.0722], np.float32)
 print("REPORT wrap luminance median %.3f (CarStyle RIG recolor_ref)" % float(np.median(lum[idx == 0])))
 print("REPORT tris", C.tri_count())
 
+
+def _to_lin(s):
+    return np.where(s <= 0.04045, s / 12.92, ((s + 0.055) / 1.055) ** 2.4)
+
+
+def _to_srgb(v):
+    return np.where(v <= 0.0031308, v * 12.92, 1.055 * np.power(np.maximum(v, 0.0), 1 / 2.4) - 0.055)
+
+
+# PAINT_LIFT (DARK_PAINT cars): the garage recolours paint by texel luminance / the body's median, and
+# a near-black body has next to none (it stayed black under any custom paint). The paint surface gets
+# its own copy of the texture brightened k x in linear light, with baseColorFactor 1/k, so the factory
+# look is unchanged (texture x factor) while a custom paint has real shading to work with. Trim and
+# glass keep the original image.
+lift = 1.0
+if getattr(S, "DARK_PAINT", False) and (idx == 0).any():
+    plin = _to_lin(col[idx == 0])
+    med = float(np.median(plin @ np.array([0.2126, 0.7152, 0.0722], np.float32)))
+    top = float(np.percentile(plin.max(1), getattr(S, "LIFT_KEEP_PCT", 98)))   # paint highlights above this clip
+    lift = float(np.clip(min(0.25 / max(med, 1e-4), 1.0 / max(top, 1e-4)), 1.0, 64.0))
+    if lift > 1.5:
+        px = np.array(img.pixels[:], np.float32).reshape(-1, 4)
+        lin = _to_lin(px[:, :3]) * lift
+        clipped = float((_to_lin(col[idx == 0]) * lift > 1.0).any(axis=1).mean())
+        px[:, :3] = _to_srgb(np.minimum(lin, 1.0))
+        limg = bpy.data.images.new(S.IMAGE + "_livery", img.size[0], img.size[1], alpha=False)
+        limg.pixels[:] = px.ravel()
+        limg.filepath_raw = os.path.join(work, S.IMAGE + "_livery.png")
+        limg.file_format = "PNG"
+        limg.save()
+        for node in MATS["wrap"].node_tree.nodes:
+            if node.type == "TEX_IMAGE":
+                node.image = limg
+        print("REPORT paint lift x%.1f (paint median linear lum %.4f; %.1f%% of paint faces clip)" % (lift, med, clipped * 100))
+    else:
+        lift = 1.0
+
 os.makedirs(os.path.dirname(out), exist_ok=True)
 for o in bpy.context.scene.objects:
     o.select_set(False)
 bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True, export_yup=True,
                           export_extras=False, export_cameras=False, export_lights=False,
                           export_image_format="JPEG", export_image_quality=88)
+if lift > 1.0:   # the lifted paint texture x baseColorFactor 1/k = the factory colour
+    import json
+    import struct
+    raw = open(out, "rb").read()
+    jl = struct.unpack("<I", raw[12:16])[0]
+    gj = json.loads(raw[20:20 + jl])
+    rest = raw[20 + jl:]
+    for m in gj["materials"]:
+        if m["name"] == S.PAINT_MAT:
+            m.setdefault("pbrMetallicRoughness", {})["baseColorFactor"] = [1.0 / lift, 1.0 / lift, 1.0 / lift, 1.0]
+    js = json.dumps(gj, separators=(",", ":")).encode()
+    js += b" " * (-len(js) % 4)
+    body_ = struct.pack("<I", len(js)) + b"JSON" + js + rest
+    open(out, "wb").write(raw[:8] + struct.pack("<I", 12 + len(body_)) + body_)
 print("EXPORTED", out, "bytes", os.path.getsize(out))
 if "--preview" in argv:
     C.preview(argv[argv.index("--preview") + 1], S.LENGTH, S.HEIGHT)

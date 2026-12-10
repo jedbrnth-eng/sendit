@@ -54,6 +54,7 @@ DECAL = None
 
 
 DARK_PAINT = True   # near-black paint (texels ~0.03): keep it repaintable
+LIFT_KEEP_PCT = 90   # let the top 10 % of baked highlights clip so custom paint reads (factory checked by eye)
 
 
 def is_paint(col, sat, mx):

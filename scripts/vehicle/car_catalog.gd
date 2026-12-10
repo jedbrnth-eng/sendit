@@ -227,7 +227,7 @@ const VEHICLES := [
 		"hitbox": Vector2(1.18, 2.60),
 		"max_kmh": 320.0, "accel": 10.6, "steer_rate": 1.65, "brake_decel": 15.5,
 		"scrape_crash_kmh": 40.0, "crash_keep": 1.20, "roll": 0.070,
-		"paints": {}, "coat": ["Paint Nocturn"], "signature": false, "engine": "v8",
+		"paints": {}, "coat": ["Paint Nocturn", "Trim Nocturn", "Glass"], "signature": false, "engine": "v8",
 		"hood_cam": Vector3(0, 1.12, -1.20), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 0.78,
 	},
 	{
@@ -272,7 +272,7 @@ const VEHICLES := [
 		"hitbox": Vector2(1.18, 2.20),
 		"max_kmh": 288.0, "accel": 10.2, "steer_rate": 2.20, "brake_decel": 15.0,
 		"scrape_crash_kmh": 27.0, "crash_keep": 0.95, "roll": 0.075,
-		"paints": {}, "coat": ["Paint Hakone"], "signature": false, "engine": "i6t",
+		"paints": {}, "coat": ["Paint Hakone", "Trim Hakone", "Glass"], "signature": false, "engine": "i6t",
 		"hood_cam": Vector3(0, 1.10, -0.90), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 1.18,
 	},
 	{

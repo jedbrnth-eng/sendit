@@ -48,9 +48,11 @@ DECAL = None
 
 
 def is_paint(col, sat, mx):
-    ref = np.array([0.160, 0.250, 0.320], np.float32)
-    n = col / np.maximum(np.linalg.norm(col, axis=1, keepdims=True), 1e-4)
-    return ((n @ (ref / np.linalg.norm(ref))) > 0.96) & (mx > 0.112)
+    # The whole blue livery, light and navy (the old cosine-to-one-blue test caught 14 % of it and left
+    # the rest as baked trim, so custom paint missed most of the body). The yellow stripe stays trim
+    # (it takes light-trim paint).
+    r, g, b = col[:, 0], col[:, 1], col[:, 2]
+    return (b > 0.12) & (b > r * 1.5) & (b >= g * 1.05)
 
 
 def is_head(col, sat, mx):
