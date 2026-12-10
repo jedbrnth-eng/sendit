@@ -16,6 +16,8 @@ uniform vec3 tex_tint : source_color = vec3(1.0);
 // paint. base = paint * luminance(tex) / recolor_ref (recolor_ref = the livery's typical luminance).
 uniform bool recolor = false;
 uniform float recolor_ref = 0.135;
+// > 0 (baked trim): only texels at least this bright take the paint; darker ones keep the texture.
+uniform float recolor_min = 0.0;
 uniform float metallic = 0.45;
 uniform float roughness = 0.3;
 uniform float coat = 0.7;
@@ -75,13 +77,19 @@ float pattern_mask(vec3 p) {
 
 void fragment() {
 	vec3 base = albedo;
+	float painted = 1.0;   // how much of this texel is paint (wraps skip dark baked trim)
 	if (use_tex && recolor) {
-		float l = dot(texture(tex, UV).rgb, vec3(0.2126, 0.7152, 0.0722));
+		vec3 t = texture(tex, UV).rgb;
+		float l = dot(t, vec3(0.2126, 0.7152, 0.0722));
 		base = min(albedo * clamp(l / recolor_ref, 0.0, 2.5), vec3(1.0));
+		if (recolor_min > 0.0) {
+			painted = smoothstep(recolor_min * 0.6, recolor_min, l);
+			base = mix(t, base, painted);
+		}
 	} else if (use_tex) {
 		base = texture(tex, UV).rgb * tex_tint;
 	}
-	float m = pattern_mask(car_pos);
+	float m = pattern_mask(car_pos) * painted;
 	vec3 col = mix(base, accent, clamp(m, 0.0, 1.0));
 	float rough = roughness;
 	float metal = metallic;
@@ -90,16 +98,20 @@ void fragment() {
 		vec3 shifted = mix(col.gbr, col.brg, 0.5) * 0.9 + 0.1;
 		col = mix(col, shifted, pearl * fres * 0.85);
 	}
+	vec3 glint = vec3(0.0);
 	if (flake > 0.0) {
+		// Sparks glint a little on their own: mirror-metal sparks reflected the dark night studio and
+		// read as black specks on bright paints.
 		float s = hash3(floor(car_pos * 140.0));
 		float spark = step(1.0 - 0.06 * flake, s);
-		rough = mix(rough, 0.02, spark);
-		metal = mix(metal, 1.0, spark);
+		rough = mix(rough, 0.12, spark);
 		col = mix(col, col * 1.6 + 0.08, spark * 0.6);
+		glint = (col * 0.5 + 0.05) * spark * 0.35;
 	}
 	ALBEDO = col;
 	METALLIC = metal;
 	ROUGHNESS = rough;
 	CLEARCOAT = coat;
 	CLEARCOAT_ROUGHNESS = 0.12;
+	EMISSION = glint;
 }
