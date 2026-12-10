@@ -13,6 +13,9 @@ const DEFAULT_ID := "voltage"
 ## `--car=` args are mapped on load so nobody loses a selection, loadout or plate.
 ## "naga" was the hand-built Naga X, retired for the Meshy Naga XR (2026-10-28).
 const ALIASES := {"naga": "naga_xr"}
+## Garage cars built from Meshy community models (CC0; tools/meshy/specs/<id>.py). Tests hold each one to
+## the community budgets, credits and lamp rules (tests/test_meshy_community.gd, test_meshy_lamps.gd).
+const COMMUNITY := ["zenko", "okari", "halo", "vesper", "calyx", "korra", "soren", "tama"]
 
 ## hitbox = collision half extents (x half width without mirrors, z half length), metres. It must
 ## cover the body measured from the mesh (CarModel body_half_width; tests/test_contacts_yaw.gd).
@@ -106,6 +109,43 @@ const VEHICLES := [
 		"scrape_crash_kmh": 30.0, "crash_keep": 0.95, "roll": 0.035,
 		"paints": {}, "coat": ["Paint Vesper"], "signature": false, "engine": "v8",
 		"hood_cam": Vector3(0, 1.02, -0.95), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 1.1,
+	},
+	# --- Meshy community car pack 2 (CC0), same pipeline (tools/meshy/specs/<id>.py). Credits: CREDITS.md.
+	{
+		"id": "calyx", "name": "CALYX GT", "tagline": "Mid-engine concept coupe with a swept ducktail. Calm, quick, planted.",
+		"model": "res://assets/cars/calyx/calyx.glb", "length": 4.7, "wheels": 4,
+		"hitbox": Vector2(1.18, 2.35),
+		"max_kmh": 304.0, "accel": 9.8, "steer_rate": 1.95, "brake_decel": 16.5,
+		"scrape_crash_kmh": 30.0, "crash_keep": 1.0, "roll": 0.045,
+		"paints": {}, "coat": ["Paint Calyx"], "signature": false, "engine": "v8",
+		"hood_cam": Vector3(0, 1.08, -0.95), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 1.0,
+	},
+	{
+		"id": "korra", "name": "KORRA R4", "tagline": "Widebody rally-bred hot hatch on a tall wing. Punchy, grippy, tough.",
+		"model": "res://assets/cars/korra/korra.glb", "length": 4.10, "wheels": 4,
+		"hitbox": Vector2(1.18, 2.05),
+		"max_kmh": 288.0, "accel": 10.3, "steer_rate": 2.20, "brake_decel": 16.5,
+		"scrape_crash_kmh": 36.0, "crash_keep": 1.10, "roll": 0.065,
+		"paints": {}, "coat": ["Paint Korra"], "signature": false, "engine": "i6t",
+		"hood_cam": Vector3(0, 1.30, -0.60), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 1.18,
+	},
+	{
+		"id": "soren", "name": "SOREN GT", "tagline": "Five-door fastback tourer. Long legs, smooth, stable at the top end.",
+		"model": "res://assets/cars/soren/soren.glb", "length": 4.85, "wheels": 4,
+		"hitbox": Vector2(1.18, 2.42),
+		"max_kmh": 309.0, "accel": 9.4, "steer_rate": 1.80, "brake_decel": 16.0,
+		"scrape_crash_kmh": 34.0, "crash_keep": 1.08, "roll": 0.045,
+		"paints": {}, "coat": ["Paint Soren"], "signature": false, "engine": "v8",
+		"hood_cam": Vector3(0, 1.15, -1.00), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 0.95,
+	},
+	{
+		"id": "tama", "name": "TAMA RR", "tagline": "Widebody street hatch with a swan-neck wing. Light, twitchy, loud.",
+		"model": "res://assets/cars/tama/tama.glb", "length": 4.20, "wheels": 4,
+		"hitbox": Vector2(1.18, 2.10),
+		"max_kmh": 290.0, "accel": 10.4, "steer_rate": 2.30, "brake_decel": 15.5,
+		"scrape_crash_kmh": 27.0, "crash_keep": 0.92, "roll": 0.070,
+		"paints": {}, "coat": ["Paint Tama"], "signature": false, "engine": "rotary",
+		"hood_cam": Vector3(0, 1.25, -0.65), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 1.30,
 	},
 ]
 

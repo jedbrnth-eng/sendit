@@ -42,6 +42,11 @@ const ITEMS := [
 	{"id": "car_okari", "slot": "car", "name": "OKARI GT", "level": 12, "price": 6500, "car": "okari"},
 	{"id": "car_halo", "slot": "car", "name": "HALO S", "level": 20, "price": 11000, "car": "halo"},
 	{"id": "car_vesper", "slot": "car", "name": "VESPER R", "level": 30, "price": 18000, "car": "vesper"},
+	# Meshy community car pack 2 (CC0, fictional names): fills the free levels up to 50.
+	{"id": "car_calyx", "slot": "car", "name": "CALYX GT", "level": 2, "price": 1500, "car": "calyx"},
+	{"id": "car_korra", "slot": "car", "name": "KORRA R4", "level": 4, "price": 2000, "car": "korra"},
+	{"id": "car_soren", "slot": "car", "name": "SOREN GT", "level": 6, "price": 3000, "car": "soren"},
+	{"id": "car_tama", "slot": "car", "name": "TAMA RR", "level": 8, "price": 4000, "car": "tama"},
 	# --- paint colour ---
 	{"id": "paint_factory", "slot": "paint", "name": "Factory", "level": 1, "price": 0, "color": Color(0, 0, 0, 0)},
 	{"id": "paint_black", "slot": "paint", "name": "Midnight Black", "level": 1, "price": 400, "color": Color(0.012, 0.012, 0.016)},

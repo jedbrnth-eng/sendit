@@ -47,6 +47,24 @@ func milestone(l: int) -> bool:
 	return Crates.milestone_car(l) != ""
 
 
+## Cars a career delivers through crates (every car unlock above level 1).
+func _car_milestones() -> int:
+	var n := 0
+	for it in UnlockCatalog.ITEMS:
+		if it.slot == "car" and int(it.level) > 1:
+			n += 1
+	return n
+
+
+func test_every_car_has_its_own_unlock_level() -> void:
+	# milestone_car() hands out the first car at a level: two cars on one level would lose one.
+	var levels := {}
+	for it in UnlockCatalog.ITEMS:
+		if it.slot == "car" and int(it.level) > 1:
+			runner.check(not levels.has(int(it.level)), "%s has its own level (L%d also %s)" % [it.id, int(it.level), levels.get(int(it.level), "")])
+			levels[int(it.level)] = it.id
+
+
 func test_milestone_cars_are_guaranteed() -> void:
 	var cars := 0
 	for it in UnlockCatalog.ITEMS:
@@ -83,7 +101,7 @@ func test_whole_career_has_no_duplicates() -> void:
 			elif r.kind == "car":
 				cars.append(r.id)
 			runner.check(not r.dupe, "no duplicate grants along a normal career")
-		runner.check(cars.size() == 8, "all 8 unlockable cars delivered (seed %d: %s)" % [seed, cars])
+		runner.check(cars.size() == _car_milestones(), "all %d unlockable cars delivered (seed %d: %s)" % [_car_milestones(), seed, cars])
 		runner.check(p.crates.is_empty(), "every crate opened")
 
 
@@ -111,9 +129,12 @@ func test_credits_when_nothing_left() -> void:
 
 
 func test_bought_before_opening_converts_to_credits() -> void:
-	var p := _profile(11, XpCurve.total_for(8))
-	var c := Crates.roll(p, 8)
-	runner.check(c.kind == "part", "L8 rolls a part")
+	var l := 2
+	while milestone(l):   # the first level without a car (car levels move as the garage grows)
+		l += 1
+	var p := _profile(11, XpCurve.total_for(l))
+	var c := Crates.roll(p, l)
+	runner.check(c.kind == "part", "L%d rolls a part" % l)
 	p.owned[c.id] = true  # bought in the garage before opening
 	var cr := p.credits
 	var r := Crates.grant(p, c)
@@ -128,7 +149,10 @@ func test_grant_part_and_car() -> void:
 	runner.check(not p.can_drive("kaze"), "not drivable before the crate (it costs CR in the garage)")
 	Crates.grant(p, car)
 	runner.check(p.can_drive("kaze"), "crate delivers the car")
-	var part := Crates.roll(p, 6)
+	var pl := 6
+	while milestone(pl):   # the next level whose crate holds a part
+		pl += 1
+	var part := Crates.roll(p, pl)
 	Crates.grant(p, part)
 	runner.check(p.owns(part.id), "crate part owned")
 	runner.check(p.equip("voltage", part.id), "and equippable")
