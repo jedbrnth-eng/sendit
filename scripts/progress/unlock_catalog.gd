@@ -50,6 +50,7 @@ const ITEMS := [
 	{"id": "car_vantor", "slot": "car", "name": "VANTOR GT", "level": 16, "price": 9000, "car": "vantor"},
 	{"id": "car_brawn", "slot": "car", "name": "BRAWN SR", "level": 22, "price": 12500, "car": "brawn"},
 	{"id": "car_aeris", "slot": "car", "name": "AERIS GT", "level": 35, "price": 21000, "car": "aeris"},
+	{"id": "car_ferro", "slot": "car", "name": "FERRO 72", "level": 23, "price": 13500, "car": "ferro"},
 	{"id": "car_hakone", "slot": "car", "name": "HAKONE GT", "level": 19, "price": 11000, "car": "hakone"},
 	{"id": "car_calder", "slot": "car", "name": "CALDER 73", "level": 17, "price": 9500, "car": "calder"},
 	{"id": "car_harlan", "slot": "car", "name": "HARLAN HC", "level": 32, "price": 19500, "car": "harlan"},

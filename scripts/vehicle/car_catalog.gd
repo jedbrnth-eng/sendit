@@ -17,7 +17,7 @@ const ALIASES := {"naga": "naga_xr"}
 ## the community budgets, credits and lamp rules (tests/test_meshy_community.gd, test_meshy_lamps.gd).
 const COMMUNITY := ["zenko", "okari", "halo", "vesper", "korra", "soren", "tama", "aeris", "rucker", "brawn", "vantor",
 	"maple", "raijin", "pyra", "argent", "blaze", "nocturn", "solano",
-	"calder", "harlan", "orrin", "hakone"]
+	"calder", "harlan", "orrin", "hakone", "ferro"]
 
 ## hitbox = collision half extents (x half width without mirrors, z half length), metres. It must
 ## cover the body measured from the mesh (CarModel body_half_width; tests/test_contacts_yaw.gd).
@@ -274,6 +274,15 @@ const VEHICLES := [
 		"scrape_crash_kmh": 27.0, "crash_keep": 0.95, "roll": 0.075,
 		"paints": {}, "coat": ["Paint Hakone"], "signature": false, "engine": "i6t",
 		"hood_cam": Vector3(0, 1.10, -0.90), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 1.18,
+	},
+	{
+		"id": "ferro", "name": "FERRO 72", "tagline": "Long-nosed seventies fastback. Smooth, quick and a little wild.",
+		"model": "res://assets/cars/ferro/ferro.glb", "length": 4.50, "wheels": 4,
+		"hitbox": Vector2(1.18, 2.25),
+		"max_kmh": 304.0, "accel": 10.2, "steer_rate": 2.05, "brake_decel": 15.5,
+		"scrape_crash_kmh": 31.0, "crash_keep": 1.02, "roll": 0.065,
+		"paints": {}, "coat": ["Paint Ferro"], "signature": false, "engine": "v8",
+		"hood_cam": Vector3(0, 1.05, -0.95), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 0.9,
 	},
 ]
 
