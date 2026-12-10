@@ -75,8 +75,8 @@ func burst(k: float) -> void:
 
 func _make_smoke() -> GPUParticles3D:
 	var p := GPUParticles3D.new()
-	p.amount = FxConfig.count(40)
-	p.lifetime = 1.1
+	p.amount = FxConfig.count(28)
+	p.lifetime = 0.9
 	p.local_coords = false
 	p.emitting = false
 	p.visibility_aabb = AABB(Vector3(-20, -2, -20), Vector3(40, 10, 80))
@@ -92,19 +92,19 @@ func _make_smoke() -> GPUParticles3D:
 	pm.damping_max = 1.6
 	var sc := Curve.new()
 	sc.add_point(Vector2(0, 0.35))
-	sc.add_point(Vector2(1, 2.4))
+	sc.add_point(Vector2(1, 2.0))
 	var sct := CurveTexture.new()
 	sct.curve = sc
 	pm.scale_curve = sct
 	var ramp := Gradient.new()
-	ramp.set_color(0, Color(0.85, 0.85, 0.9, 0.38))
+	ramp.set_color(0, Color(0.85, 0.85, 0.9, 0.2))
 	ramp.set_color(1, Color(0.55, 0.55, 0.62, 0.0))
 	var rt := GradientTexture1D.new()
 	rt.gradient = ramp
 	pm.color_ramp = rt
 	p.process_material = pm
 	var q := QuadMesh.new()
-	q.size = Vector2(1.3, 1.3)
+	q.size = Vector2(0.9, 0.9)
 	var m := StandardMaterial3D.new()
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

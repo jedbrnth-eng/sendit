@@ -11,7 +11,7 @@ uniform float blur = 0.035;
 uniform float aberration = 0.0035;
 uniform float vignette = 0.38;
 uniform float grain = 0.03;
-uniform float lines = 0.16;            // wind streak brightness at full speed
+uniform float lines = 0.45;            // wind streak brightness at full speed
 uniform int taps = 8;                  // radial blur samples (1 = off)
 uniform float punch = 0.0;
 uniform float streaks = 0.0;          // wind streak intensity 0..1 (starts lower than the blur)
@@ -48,19 +48,19 @@ void fragment() {
 	float ang = atan(d.y * aspect.y, d.x * aspect.x) * 11.459;   // 72 segments around the circle
 	float seg = floor(ang);
 	float h = hash(vec2(seg, 3.7));
-	float on = step(0.76, h);
+	float on = step(0.6, h);
 	float head = fract(TIME * (0.9 + 1.4 * h) + h * 13.0) * 1.3;
 	float rr = (r - 0.3) / 0.75;
-	float tail = smoothstep(head - 0.32, head, rr) * (1.0 - smoothstep(head, head + 0.015, rr));
+	float tail = smoothstep(head - 0.55, head, rr) * (1.0 - smoothstep(head, head + 0.015, rr));
 	float across = 1.0 - abs(fract(ang) - 0.5) * 2.0;
-	float streak = on * tail * pow(across, 4.0) * smoothstep(0.35, 0.75, r);
-	col += vec3(0.85, 0.92, 1.0) * streak * streaks * lines * 4.0;
+	float streak = on * tail * pow(across, 6.0) * smoothstep(0.35, 0.75, r);
 
 	// Slow-mo punch: cool, slightly desaturated, darker edges.
 	float lum = dot(col, vec3(0.299, 0.587, 0.114));
 	col = mix(col, vec3(lum) * vec3(0.85, 0.95, 1.12), punch * 0.45);
 
 	col *= 1.0 - (vignette + punch * 0.25) * smoothstep(0.45, 1.15, r);
+	col += vec3(0.85, 0.92, 1.0) * streak * streaks * lines * 3.0;  // after the vignette: they stay crisp
 	col += (hash(uv * 1000.0 + fract(TIME) * 37.0) - 0.5) * grain;
 	COLOR = vec4(col, 1.0);
 }

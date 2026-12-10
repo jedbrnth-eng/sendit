@@ -31,7 +31,7 @@ var _shot_t := 0.0
 ## Behind, beside or above only: a camera ahead of the car looks into its headlights (a white-out).
 const SHOTS := [
 	[Vector3(2.6, 1.2, 8.0), Vector3(1.8, 1.0, 6.2), Vector3(-1.6, 0.8, -6.0), 50.0],   # rear quarter, low
-	[Vector3(6.5, 1.0, 1.5), Vector3(6.0, 1.1, -2.5), Vector3(0.0, 0.6, 3.5), 42.0],    # side tracking (car right of frame)
+	[Vector3(0.6, 0.55, 11.0), Vector3(0.3, 0.6, 9.0), Vector3(0, 0.8, -12.0), 36.0],   # low telephoto chase
 	[Vector3(1.5, 5.0, 12.0), Vector3(1.0, 4.0, 9.0), Vector3(0, 0.0, -14.0), 55.0],    # high crane
 	[Vector3(0.0, 11.0, 5.0), Vector3(0.0, 8.5, 3.5), Vector3(0, 0.0, -7.0), 50.0],     # drone, top down
 ]
