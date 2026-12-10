@@ -58,6 +58,27 @@ static func drive_zones(safe: Rect2) -> Dictionary:
 	}
 
 
+## Pads for a steering mode (pure): TILT and WHEEL drop the steer pads, auto-throttle drops GAS.
+static func zones_for(safe: Rect2, steer_mode: int, auto_throttle: bool) -> Dictionary:
+	var z := drive_zones(safe)
+	if steer_mode != 0:  # SteerInput.Mode.PADS
+		z.erase("steer_left")
+		z.erase("steer_right")
+	if auto_throttle:
+		z.erase("gas")
+	return z
+
+
+## WHEEL: the left part of the screen below the top HUD band, up to the first right-hand pad.
+static func wheel_zone(safe: Rect2, zones: Dictionary) -> Rect2:
+	var right := safe.position.x + safe.size.x * 0.5
+	for k in ["brake", "gas"]:
+		if zones.has(k):
+			right = minf(right, (zones[k] as Rect2).position.x - MARGIN)
+	var top := safe.position.y + PAUSE_TOP + PAUSE.y
+	return Rect2(Vector2(safe.position.x, top), Vector2(maxf(right - safe.position.x, 0.0), maxf(safe.end.y - top, 0.0)))
+
+
 ## The pad under `p`, or "" for none. A slightly grown hit box forgives a thumb that slips off.
 static func hit(zones: Dictionary, p: Vector2, grow := 16.0) -> String:
 	for z in zones:
