@@ -41,6 +41,7 @@ var _hint: Label
 var _hint_t := 0.0
 var first_focus: Control
 var show_quit := false           # title: add a QUIT GAME row (the pause menu has its own)
+var _touch := false              # touch overlay on: taller rows (finger-sized)
 
 
 func _ready() -> void:
@@ -48,6 +49,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if settings == null:
 		settings = Settings.get_current()
+	_touch = TouchControls.wanted()
+	var mobile := OS.has_feature("mobile")  # phones/tablets: no window, no keyboard, no quit
 	_display = load(DISPLAY)
 	_body = load(BODY)
 	_semi = load(SEMI)
@@ -118,8 +121,9 @@ func _ready() -> void:
 	_option("GLOW", Settings.LEVELS, func(): return settings.get_value("glow"), func(i): _set_gfx("glow", i))
 	_option("DRAW DISTANCE", Settings.LEVELS, func(): return settings.get_value("draw"), func(i): _set_gfx("draw", i))
 	_section("DISPLAY & CAMERA")
-	_option("FULLSCREEN", ["OFF", "ON"], func(): return 1 if settings.get_value("fullscreen") else 0,
-		func(i): settings.set_value("fullscreen", i == 1))
+	if not mobile:
+		_option("FULLSCREEN", ["OFF", "ON"], func(): return 1 if settings.get_value("fullscreen") else 0,
+			func(i): settings.set_value("fullscreen", i == 1))
 	_slider("FIELD OF VIEW", "fov", -10.0, 15.0, 1.0, func(v): return "%+d°" % roundi(v))
 	_option("START CAMERA", ["CHASE", "HOOD"], func(): return 1 if settings.get_value("hood_cam") else 0,
 		func(i): settings.set_value("hood_cam", i == 1))
@@ -127,9 +131,10 @@ func _ready() -> void:
 	_option("MIRROR SIZE", MirrorConfig.SIZE_NAMES, func(): return settings.get_value("mirror_size"), func(i): settings.set_value("mirror_size", i))
 	_option("REPLAY", ["OFF", "ON"], func(): return 1 if settings.get_value("replay") else 0,
 		func(i): settings.set_value("replay", i == 1))
-	_section("KEYBOARD")
-	for a in Settings.REBINDABLE:
-		_key_row(a)
+	if not mobile:
+		_section("KEYBOARD")
+		for a in Settings.REBINDABLE:
+			_key_row(a)
 	_section("")
 	var reset := _button_row("RESET TO DEFAULTS", func():
 		settings.reset()
@@ -138,7 +143,7 @@ func _ready() -> void:
 		_refresh_all())
 	reset.add_theme_color_override("font_color", PINK)
 	_button_row("BACK", close)
-	if show_quit:
+	if show_quit and not mobile:
 		var q := _button_row("QUIT GAME", func():
 			settings.save()
 			quit_requested.emit())
@@ -266,7 +271,7 @@ func _section(text: String) -> void:
 
 func _row(text: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	row.custom_minimum_size.y = 46
+	row.custom_minimum_size.y = 72 if _touch else 46
 	row.add_theme_constant_override("separation", 16)
 	_list.add_child(row)
 	var name := _label(row, _semi, 28, Color(1, 1, 1, 0.82))

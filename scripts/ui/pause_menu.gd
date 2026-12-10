@@ -45,12 +45,18 @@ func _ready() -> void:
 	sub.text = "ESC / B  RESUME"
 	sub.custom_minimum_size.y = 40
 	var body: Font = load(SettingsMenu.BODY)
-	for item in [["RESUME", _resume], ["SETTINGS", _open_settings], ["RESTART", func(): restart.emit()],
-			["QUIT TO TITLE", func(): quit_to_title.emit()], ["QUIT GAME", func(): quit_game.emit()]]:
+	var items := [["RESUME", _resume], ["SETTINGS", _open_settings], ["RESTART", func(): restart.emit()],
+			["QUIT TO TITLE", func(): quit_to_title.emit()], ["QUIT GAME", func(): quit_game.emit()]]
+	if OS.has_feature("mobile"):
+		items.pop_back()  # phones and tablets leave apps from the home screen, not a quit button
+	var touch := TouchControls.wanted()
+	if touch:
+		sub.text = "TAP RESUME TO KEEP DRIVING"
+	for item in items:
 		var b := SettingsMenu.make_button(col, body)
 		b.text = item[0]
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size = Vector2(460, 58)
+		b.custom_minimum_size = Vector2(460, 84 if touch else 58)
 		b.add_theme_font_size_override("font_size", 34)
 		b.pressed.connect(item[1])
 		_buttons.append(b)

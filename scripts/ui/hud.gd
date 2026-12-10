@@ -165,6 +165,9 @@ func _ready() -> void:
 	_hint = _label(_root, _body_font, 20, Color(1, 1, 1, 0.7))
 	_hint.text = "W/S  throttle · brake      A/D  steer      C  camera      M  mirrors      R  restart      ESC  pause"
 	_place(_hint, Control.PRESET_BOTTOM_LEFT, 66, -56, 1100, 32)
+	if TouchControls.wanted():  # the steering pads sit here; and there is no keyboard to hint at
+		mark.visible = false
+		_hint.visible = false
 
 	for c in [_combo, _mult, _gaps, _heat_bg, _popups]:
 		_top_base[c] = [c.offset_top, c.offset_bottom]

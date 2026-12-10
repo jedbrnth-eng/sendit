@@ -42,7 +42,10 @@ static var current: Settings
 ## Where they live (launch arg --settings-file=<path> overrides it, for probes and tests).
 static var file := PATH
 
-var values := DEFAULTS.duplicate()
+## Phones and tablets (Mobile renderer, a phone GPU): see platform_defaults().
+static var mobile := OS.has_feature("mobile")
+
+var values := platform_defaults(mobile)
 var keys := {}       # action -> physical keycode override
 
 
@@ -78,8 +81,21 @@ static func clamp_value(key: String, v):
 
 
 func reset() -> void:
-	values = DEFAULTS.duplicate()
+	values = platform_defaults(mobile)
 	keys.clear()
+
+
+## Fresh-install values (pure, tested). Desktop: DEFAULTS. Phones/tablets start on the LOW preset
+## (no shadows, glow, volumetric cones or mirrors; short draw distance) and fullscreen (the only
+## window there is). The player can raise any of it in Settings; AUTO quality keeps watching.
+static func platform_defaults(is_mobile: bool) -> Dictionary:
+	var d := DEFAULTS.duplicate()
+	if is_mobile:
+		for k in ["shadows", "glow", "draw"]:
+			d[k] = 0
+		d["mirrors"] = MirrorConfig.OFF
+		d["fullscreen"] = true
+	return d
 
 
 ## One preset for the three graphics rows plus the mirrors (LOW: off; MEDIUM/HIGH: top only,
@@ -283,7 +299,8 @@ func apply(tree: SceneTree = null) -> void:
 	ChaseCamera.fov_offset = get_value("fov")
 	ChaseCamera.start_hood = get_value("hood_cam")
 	apply_keys()
-	if DisplayServer.get_name() != "headless" and not LaunchArgs.has("capture") and not LaunchArgs.has("windowed"):
+	if DisplayServer.get_name() != "headless" and not LaunchArgs.has("capture") and not LaunchArgs.has("windowed") \
+			and not mobile:
 		var want := DisplayServer.WINDOW_MODE_FULLSCREEN if get_value("fullscreen") else DisplayServer.WINDOW_MODE_WINDOWED
 		if DisplayMode.is_fullscreen(DisplayServer.window_get_mode()) != bool(get_value("fullscreen")):
 			DisplayServer.window_set_mode(want)
