@@ -16,6 +16,8 @@ var _glass: GPUParticles3D
 var _sparks: GPUParticles3D
 var _prev_yaw := 0.0
 var bursts := 0                     # crash bursts fired (proof logs / tests)
+var smoke_frames := 0               # physics frames the tyre smoke ran (proof logs)
+var force_smoke_until := -1.0       # proof: --fx-smoke-at keeps the smoke on until this ticks down
 
 
 ## Tyre smoke wanted for this frame: hard steering or a yaw slide at speed.
@@ -45,7 +47,10 @@ func _physics_process(delta: float) -> void:
 		return
 	var yaw_rate := angle_difference(_prev_yaw, player.yaw) / delta
 	_prev_yaw = player.yaw
-	var on := smoke_wanted(player.kmh(), player.steer_input, yaw_rate)
+	var on := smoke_wanted(player.kmh(), player.steer_input, yaw_rate) or force_smoke_until > 0.0
+	force_smoke_until -= delta
+	if on:
+		smoke_frames += 1
 	for s in _smoke:
 		s.emitting = on
 

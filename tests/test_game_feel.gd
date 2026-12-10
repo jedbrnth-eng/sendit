@@ -79,6 +79,8 @@ func test_mobile_defaults_take_the_cheap_path() -> void:
 	runner.check(int(d.fx_speed) == FxConfig.FULL and int(d.fx_particles) == FxConfig.FULL, "desktop: full fx")
 	runner.check(SpeedFx.taps_for(FxConfig.LITE) == 1, "lite speed pass runs no blur loop")
 	runner.check(SpeedFx.taps_for(FxConfig.FULL) > 1, "full speed pass blurs")
+	runner.check(SpeedFx.streaks_for(150.0) > SpeedFx.amount_for(150.0), "streaks lead the blur")
+	runner.check(SpeedFx.streaks_for(90.0) == 0.0 and SpeedFx.streaks_for(260.0) == 1.0, "streaks off at cruise, full at top")
 	var ps := Settings.platform_defaults(true)
 	runner.check(int(ps.fx_speed) == FxConfig.LITE, "Settings phone defaults carry the lite fx")
 

@@ -20,6 +20,11 @@ var _kmh := 0.0
 var _level := -1
 
 
+## Wind streaks come in earlier than the blur: they sell speed without softening the picture.
+static func streaks_for(kmh: float) -> float:
+	return smoothstep(110.0, 230.0, kmh)
+
+
 ## Effect intensity 0..1 for a speed; eased so it ramps in gently above cruising speed.
 static func amount_for(kmh: float) -> float:
 	return smoothstep(START_KMH, FULL_KMH, kmh)
@@ -58,3 +63,4 @@ func _process(delta: float) -> void:
 	_last_pos = p
 	_mat.set_shader_parameter("amount", amount_for(_kmh))
 	_mat.set_shader_parameter("punch", punch)
+	_mat.set_shader_parameter("streaks", streaks_for(_kmh))

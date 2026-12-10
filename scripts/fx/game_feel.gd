@@ -14,7 +14,8 @@ class_name GameFeel extends Node
 ##   pursuit    red/blue light wash from the screen edges while a cop is within ~70 m
 ##   screens    a skewed bar wipe on every screen change; title = cinematic attract camera; music
 ## Proof args (visual only, never score): --fx-gap-at=a,b fires the near-miss juice on the nearest
-## car ahead at those physics frames, as an INSANE miss; --fx-slowmo-at=n forces the slow-mo there.
+## car ahead at those physics frames, as an INSANE miss; --fx-slowmo-at=n forces the slow-mo there;
+## --fx-smoke-at=n runs the tyre smoke for 1 s from there.
 
 var main: Node
 var camera: ChaseCamera
@@ -30,6 +31,7 @@ var _since_slow := 999.0
 var _frame := 0
 var _gap_at: Array[int] = []
 var _slowmo_at := -1
+var _smoke_at := -1
 
 
 static func attach(m: Node) -> GameFeel:
@@ -70,6 +72,7 @@ func _ready() -> void:
 	for f in String(LaunchArgs.get_value("fx-gap-at", "")).split(",", false):
 		_gap_at.append(int(f))
 	_slowmo_at = int(LaunchArgs.get_value("fx-slowmo-at", "-1"))
+	_smoke_at = int(LaunchArgs.get_value("fx-smoke-at", "-1"))
 	print("FX speed=%d particles=%d shake=%s slowmo=%s flash=%s screen=%s" % [FxConfig.speed_fx,
 		FxConfig.particles, FxConfig.shake, FxConfig.slowmo, FxConfig.flash, screen])
 
@@ -80,6 +83,8 @@ func _physics_process(_delta: float) -> void:
 		_demo_gap()
 	if _frame == _slowmo_at:
 		start_slowmo()
+	if _frame == _smoke_at:
+		particles.force_smoke_until = 1.0
 
 
 ## Proof aid: the near-miss juice on the nearest car ahead (no points: the scorer is not touched).
@@ -103,6 +108,8 @@ func _demo_gap() -> void:
 
 func _exit_tree() -> void:
 	_reset_time()
+	print("FX_STATS slowmos=%d pops=%d crash_bursts=%d smoke_frames=%d" % [slowmos, screen_fx.pops_shown,
+		particles.bursts, particles.smoke_frames])
 
 
 func _on_scored(points: int, _mult: float, clearance: float, split: bool) -> void:

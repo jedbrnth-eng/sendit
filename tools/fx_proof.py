@@ -14,11 +14,11 @@ import os, subprocess, sys
 
 SCENARIOS = {
     # name: (game args, capture physics frames, quit-after physics frame)
-    "drive": (["--autodrive", "--fx-gap-at=1000,1600", "--fx-slowmo-at=1300"],
-              "600,900,1003,1012,1030,1200,1303,1312,1330,1360,1603,1800", 1830),
+    "drive": (["--autodrive", "--fx-gap-at=1000,1600", "--fx-slowmo-at=1300", "--fx-smoke-at=1650"],
+              "600,900,1003,1012,1030,1200,1303,1312,1330,1360,1603,1700,1760,1800", 1830),
     "crash": (["--autodrive", "--wreck-at=900"], "880,906,918,935,960,1010", 1040),
     "pursuit": (["--autodrive", "--pursuit=120"], "900,1300,1700", 1730),
-    "title": (["--screen=title"], "30,252,756,1260,1764", 1800),
+    "title": (["--screen=title"], "8,30,252,756,1260,1764", 1800),
     "results": (["--screen=results", "--run-seconds=10"], "1212,1236,1260,1290,1330,1500", 1530),
 }
 
@@ -44,7 +44,7 @@ def run(out, name):
         log, code = str(e.stdout or ""), 124
     open(os.path.join(d, "run.log"), "w").write(log)
     for line in log.splitlines():
-        if line.startswith(("CAPTURE", "RUN_STATS", "FX ")) or "ERROR" in line:
+        if line.startswith(("CAPTURE", "RUN_STATS", "FX")) or "ERROR" in line:
             print(f"[{name}]", line)
     if os.path.exists(avi):
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", avi, "-c:v", "libx264", "-pix_fmt", "yuv420p",
