@@ -217,8 +217,9 @@ end = lamp.get("end", 0.09)                 # share of the length counted as the
 # lamp and window edges (ragged lenses, black teeth on the paint).
 smp = FS.samples(px[..., :3], uv, ls)
 hmin = lamp.get("head_min", 0.72)
+# Headlights sit outboard: the bright chrome grille between them is not a lamp.
 head = (y < -L / 2 + L * end) & (nrm[:, 1] < -0.2) & (z > H * hz[0]) & (z < H * hz[1]) \
-    & FS.agree(lambda c, sa, m: (m > hmin) & (sa < 0.3), smp)
+    & (np.abs(x) > W / 2 * lamp.get("head_ax", 0.45)) & FS.agree(lambda c, sa, m: (m > hmin) & (sa < 0.3), smp)
 tail = (y > L / 2 - L * end) & (nrm[:, 1] > 0.2) & (z > H * tz[0]) & (z < H * tz[1]) \
     & FS.agree(lambda c, sa, m: (c[:, 0] > 0.28) & (c[:, 0] > c[:, 1] * 2.0) & (c[:, 0] > c[:, 2] * 2.0), smp)
 area = np.empty(n, np.float32)
@@ -230,10 +231,13 @@ if tail.any() and area[tail].sum() > 0.35 * front_a:
     tail = tail & FS.agree(lambda c, sa, m: (c[:, 0] > 0.6) & (sa > 0.75), smp)
     if area[tail].sum() > 0.35 * front_a:
         tail[:] = False
-back_a = area[(y < -L / 2 + L * end) & (nrm[:, 1] < -0.2)].sum()
-if head.any() and area[head].sum() > 0.3 * back_a:
+back_zone = (y < -L / 2 + L * end) & (nrm[:, 1] < -0.2) & (z > H * hz[0]) & (z < H * hz[1]) \
+    & (np.abs(x) > W / 2 * lamp.get("head_ax", 0.45))
+back_a = area[back_zone].sum()     # a white nose fills most of its own lamp band: that is paint
+print("REPORT head share of its band %.2f" % (area[head].sum() / max(back_a, 1e-6)))
+if head.any() and area[head].sum() > 0.4 * back_a:
     head = head & FS.agree(lambda c, sa, m: m > 0.88, smp)
-    if area[head].sum() > 0.3 * back_a:
+    if area[head].sum() > 0.4 * back_a:
         head[:] = False
 if lamp.get("off"):
     head[:] = False
@@ -258,6 +262,12 @@ pairs = FS.face_pairs(me)
 min_lamp = lamp.get("min_area", 0.0006)       # m^2: smaller lit regions are specks, not lamps
 head = FS.keep_regions(head, pairs, area, min_lamp)
 tail = FS.keep_regions(tail, pairs, area, min_lamp)
+# Lamps come in pairs: a lens found on one side only (the other side's colour missed) would light
+# one corner, so drop both and let CarModel lay a symmetric pair of body-hugging strips instead.
+for lm in (head, tail):
+    la, ra = area[lm & (x < 0)].sum(), area[lm & (x > 0)].sum()
+    if min(la, ra) < 0.3 * max(la, ra):
+        lm[:] = False
 gl = row.get("glass")   # optional (z_min share of height, |x| max share of half width)
 glass = np.zeros(n, bool)
 if gl:   # every sample across the face must be dark grey (FS.agree share 1.0), then no specks

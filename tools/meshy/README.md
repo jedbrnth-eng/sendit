@@ -93,3 +93,25 @@ Re-runs skip props whose concept/model already exists (no double spend). Every s
 to `$MESHY_LEDGER` (date, task id, kind, purpose, credits); pack #2 is in `ledger_pack2.md` (a .csv in the project gets imported by Godot as a translation). Check the six preview views AND the
 texture atlas (extract it from the GLB) for lettering before a prop lands; `tests/test_meshy_props.gd`
 holds every file to its budget, the ground/origin convention and our own names.
+
+## Clean splits, lamps on the body, close-up QA
+
+Every per-face split (glass, head/tail lamps) goes through `face_split.py`: a face joins only when
+(nearly) all 7 texture samples across it agree, connected regions under a minimum area are
+dropped, garage glass then grows over the whole connected dark greenhouse. Why: decimation leaves
+long slivers that straddle a window or lamp edge, and the old average-colour test turned them into
+a sawtooth. Garage glass and trim shade exactly like the paint (CarModel gives them the paint's
+clearcoat), so a face border never shows as a gloss step; a lamp found on one side only is
+dropped (traffic), and cars with no authored lamps get CarModel's strips, which are raycast onto
+the body and left out where they would not sit on it.
+
+Spec lamp knobs (garage): `HEAD_BOXES` / `TAIL_BOXES` (car-space boxes, front -Y) and
+`HEAD_PRED` / `TAIL_PRED` (colour test inside them). Traffic rows: `lamps.head_ax` (outboard
+share of the half width), `lamps.min_area`.
+
+    godot --path . --resolution 960x600 res://tools/meshy/closeup.tscn -- --out=/tmp/cu [--only=halo,vesper]
+    python3 tools/meshy/closeup_sheet.py /tmp/cu_before /tmp/sheet --after /tmp/cu   # before/after rows
+    godot --headless --path . -s tools/meshy/lamp_audit.gd                            # LAMP lines, worst gap
+    $B -b -P tools/meshy/mat_view.py -- <car.glb> /tmp/mv/<id>                        # texture vs split views
+
+`tests/test_meshy_lamps.gd` keeps every flare and strip within 4 cm of the body.
