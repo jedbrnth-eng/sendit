@@ -50,6 +50,8 @@ var _frame := 0
 var _model_i := 0
 var _fps_t := 0.0
 var _debug := LaunchArgs.has("police-debug")
+## Modes hook (GameModes): false = no police at all this round (Zen). Set before setup().
+var enabled := true
 
 
 func setup(t: TrafficManager, p: PlayerCar, s: RunSession, seed_value: int) -> void:
@@ -67,6 +69,9 @@ func setup(t: TrafficManager, p: PlayerCar, s: RunSession, seed_value: int) -> v
 	_roadblock_at = int(LaunchArgs.get_value("roadblock", "-1"))
 	tune = PoliceTuning.at(PoliceTuning.difficulty(dist_offset, 1))
 	_next_patrol_m = dist_offset + 250.0
+	if not enabled:
+		set_physics_process(false)
+		return
 	warm_models()
 	traffic.hit.connect(_on_hit)
 	pursuit.started.connect(_on_started)
@@ -268,6 +273,23 @@ func _force_pursuit() -> void:
 	cops.append(cop)
 	_enlist(cop)
 	pursuit.start()
+
+
+## Modes hook (Police Escape): start a pursuit now with a unit right behind you. false when no
+## slot was free (the caller retries); leaves the --pursuit proof timer alone.
+func force_pursuit_now() -> bool:
+	var keep := _force_at
+	_force_pursuit()
+	_force_at = keep
+	return pursuit.is_chasing()
+
+
+## Modes hook: is a rolling roadblock on the road right now?
+func roadblock_up() -> bool:
+	for c in chasers():
+		if c.role == CopBrain.Role.ROADBLOCK:
+			return true
+	return false
 
 
 # --- pursuit ---------------------------------------------------------------------------------
