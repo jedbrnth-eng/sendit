@@ -86,6 +86,12 @@ func on_app_paused() -> void:
 	Settings.get_current().save()
 	ProfileStore.save_current()
 	print("APP_PAUSED saved settings + profile (screen=%s)" % (String(main.get("screen")) if main else ""))
+	# The engine delivers this with propagate_notification, which locks every node's children:
+	# adding the pause menu now fails ("Parent node is busy"). Open it right after.
+	_pause_run.call_deferred()
+
+
+func _pause_run() -> void:
 	if main == null or not is_instance_valid(main) or not main.is_inside_tree():
 		return
 	var session = main.get("session")
