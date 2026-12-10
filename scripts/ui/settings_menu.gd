@@ -127,6 +127,9 @@ func _ready() -> void:
 	_slider("FIELD OF VIEW", "fov", -10.0, 15.0, 1.0, func(v): return "%+d°" % roundi(v))
 	_option("START CAMERA", ["CHASE", "HOOD"], func(): return 1 if settings.get_value("hood_cam") else 0,
 		func(i): settings.set_value("hood_cam", i == 1))
+	if mobile:
+		_option("FRAME RATE", ["60 FPS", "120 FPS"], func(): return settings.get_value("frame_rate"),
+			func(i): settings.set_value("frame_rate", i))
 	_option("MIRRORS", MirrorConfig.MODE_NAMES, func(): return settings.get_value("mirrors"), func(i): _set_gfx("mirrors", i))
 	_option("MIRROR SIZE", MirrorConfig.SIZE_NAMES, func(): return settings.get_value("mirror_size"), func(i): settings.set_value("mirror_size", i))
 	_option("REPLAY", ["OFF", "ON"], func(): return 1 if settings.get_value("replay") else 0,

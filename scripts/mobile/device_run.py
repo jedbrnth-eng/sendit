@@ -57,6 +57,9 @@ def summarise(path, skip=10, screen="drive"):
         "gpu_ms_mean": round(statistics.mean(gpu), 2), "scale": drive[-1]["scale"],
         "quality": drive[-1]["quality"], "refresh_hz": drive[-1]["refresh_hz"],
     }
+    if "uneven" in drive[-1]:
+        out["max_fps"] = drive[-1]["max_fps"]
+        out["uneven_frames_pct"] = round(100.0 * statistics.mean(float(r["uneven"]) for r in drive), 1)
     print("PERF_DEVICE " + " ".join(f"{k}={v}" for k, v in out.items()))
     return out
 

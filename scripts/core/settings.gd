@@ -35,7 +35,10 @@ const DEFAULTS := {
 	"haptics": true,     # Input.vibrate_handheld on gaps, banks, crashes, busts, crates
 	"perf_overlay": false,   # debug: FPS / frame ms / draw calls overlay (PerfOverlay)
 	"perf_log": false,       # debug: one CSV row per second to user://perf_log.csv
+	"frame_rate": 0,         # phones: 0 = 60 fps (steady, cool), 1 = 120 fps (ProMotion, uncapped)
 }
+## Engine.max_fps per "frame_rate" on phones (0 = uncapped: the display's own rate, 120 on ProMotion).
+const PHONE_FPS := [60, 0]
 const DRAW_SCALE := [0.55, 0.8, 1.0]
 
 ## Rows a quality preset (and AUTO) touches.
@@ -85,6 +88,8 @@ static func clamp_value(key: String, v):
 			return bool(v)
 		"steer_mode":
 			return clampi(int(v), 0, 2)
+		"frame_rate":
+			return clampi(int(v), 0, 1)
 		"tilt_sens":
 			return clampf(snappedf(float(v), 0.05), 0.5, 2.0)
 		"tilt_dead":
@@ -315,6 +320,8 @@ func apply(tree: SceneTree = null) -> void:
 	ChaseCamera.fov_offset = get_value("fov")
 	ChaseCamera.start_hood = get_value("hood_cam")
 	apply_keys()
+	if mobile or LaunchArgs.has("frame-rate"):
+		Engine.max_fps = phone_max_fps(get_value("frame_rate"), String(LaunchArgs.get_value("frame-rate", "")))
 	if DisplayServer.get_name() != "headless" and not LaunchArgs.has("capture") and not LaunchArgs.has("windowed") \
 			and not mobile:
 		var want := DisplayServer.WINDOW_MODE_FULLSCREEN if get_value("fullscreen") else DisplayServer.WINDOW_MODE_WINDOWED
@@ -325,6 +332,16 @@ func apply(tree: SceneTree = null) -> void:
 		tree.call_group(NightEnvironment.GROUP, "apply_settings", gfx)
 		tree.call_group(Mirrors.GROUP, "apply_settings", gfx)
 		tree.call_group(MobileFeel.GROUP, "refresh_settings")  # steering, haptics, perf overlay
+
+
+## Phone frame cap (pure): the setting, unless --frame-rate=60|120|0 (proof runs) says otherwise.
+## Measured on an iPhone 17 Pro Max: uncapped 120 fps heats the phone and falls to 50-60 fps
+## after ~40 s (uneven); a 60 cap holds steady (docs/IOS.md, Performance).
+static func phone_max_fps(setting: int, arg: String) -> int:
+	if arg.is_valid_int():
+		var n := int(arg)
+		return 0 if n >= 120 or n <= 0 else n
+	return PHONE_FPS[clampi(setting, 0, PHONE_FPS.size() - 1)]
 
 
 func _bus(name: StringName, v: float) -> void:

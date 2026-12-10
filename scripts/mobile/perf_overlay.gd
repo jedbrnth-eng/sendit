@@ -15,7 +15,7 @@ class_name PerfOverlay extends CanvasLayer
 ## Pure maths: PerfOverlay.window_stats() (tests/test_mobile.gd).
 
 const LOG_PATH := "user://perf_log.csv"
-const HEADER := "t_s,screen,fps,mean_ms,p99_ms,max_ms,draws,prims,objects,gpu_ms,cpu_ms,scale,quality,refresh_hz"
+const HEADER := "t_s,screen,fps,mean_ms,p99_ms,max_ms,draws,prims,objects,gpu_ms,cpu_ms,scale,quality,refresh_hz,max_fps,uneven"
 
 var main: Node
 var _label: Label
@@ -31,11 +31,13 @@ static var _log_started := false   # first open this app run truncates; scene re
 
 
 ## mean / p99 / max frame ms and fps for one window of frame times (pure).
-static func window_stats(ms: PackedFloat32Array) -> Dictionary:
+## `uneven`: share of frames more than 25% off the target interval (frame pacing; 0 = smooth).
+static func window_stats(ms: PackedFloat32Array, target_hz := 60.0) -> Dictionary:
 	if ms.is_empty():
-		return {"fps": 0.0, "mean": 0.0, "p99": 0.0, "max": 0.0}
+		return {"fps": 0.0, "mean": 0.0, "p99": 0.0, "max": 0.0, "uneven": 0.0}
 	var s := FrameStats.summary(ms)
-	return {"fps": 1000.0 / s.mean if s.mean > 0.0 else 0.0, "mean": s.mean, "p99": s.p99, "max": s.max}
+	return {"fps": 1000.0 / s.mean if s.mean > 0.0 else 0.0, "mean": s.mean, "p99": s.p99, "max": s.max,
+		"uneven": FrameStats.pacing_jitter(ms, target_hz)}
 
 
 func _ready() -> void:
@@ -95,7 +97,8 @@ func _process(delta: float) -> void:
 	if get_tree().paused and not show_overlay:
 		_ms.clear()
 		return
-	var w := window_stats(_ms)
+	var target := float(Engine.max_fps) if Engine.max_fps > 0 else DisplayServer.screen_get_refresh_rate()
+	var w := window_stats(_ms, target)
 	_ms.clear()
 	var rid := get_viewport().get_viewport_rid()
 	var draws := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
@@ -114,8 +117,9 @@ func _process(delta: float) -> void:
 			roundi(w.fps), w.mean, w.p99, draws, prims / 1000.0, roundi(scale * 100.0),
 			Settings.LEVELS[q] if q >= 0 else "CUSTOM"]
 	if _file:
-		_file.store_line("%.1f,%s,%.1f,%.2f,%.2f,%.2f,%d,%d,%d,%.2f,%.2f,%.2f,%d,%.0f" % [
-			(now - _t0_us) / 1e6, screen, w.fps, w.mean, w.p99, w.max, draws, prims, objs, gpu, cpu, scale, q, hz])
+		_file.store_line("%.1f,%s,%.1f,%.2f,%.2f,%.2f,%d,%d,%d,%.2f,%.2f,%.2f,%d,%.0f,%d,%.3f" % [
+			(now - _t0_us) / 1e6, screen, w.fps, w.mean, w.p99, w.max, draws, prims, objs, gpu, cpu, scale, q, hz,
+			Engine.max_fps, w.uneven])
 		_file.flush()
 		_rows += 1
 
