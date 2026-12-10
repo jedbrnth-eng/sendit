@@ -120,7 +120,7 @@ func _ready() -> void:
 	esc.text = "ESC  TITLE SCREEN" + ("      R  WATCH REPLAY" if can_replay else "")
 	esc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if TouchControls.wanted():  # the touch bar (RUN AGAIN / REPLAY / TITLE) replaces both lines
-		(_prompt as Label).text = "TAP RUN AGAIN"
+		_prompt.visible = false  # the bar sits where the prompt was (TouchLayout.RESULTS_BAR_Y)
 		esc.visible = false
 	_place(esc, Control.PRESET_CENTER_TOP, -400, 962, 800, 34)
 	_build_xp(root)

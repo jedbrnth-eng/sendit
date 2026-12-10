@@ -349,6 +349,7 @@ func _build_ui() -> void:
 	_hint.offset_top = -100
 	_hint.offset_right = 1700
 	_hint.offset_bottom = -64
+	_hint.visible = not TouchControls.wanted()  # the touch button bar takes this strip
 
 	_edit = LineEdit.new()
 	_edit.max_length = PlateText.MAX_LEN

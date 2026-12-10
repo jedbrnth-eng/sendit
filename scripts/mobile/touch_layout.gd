@@ -18,7 +18,8 @@ const BRAKE := Vector2(190, 210)
 const PAUSE := Vector2(104, 104)
 const SPEEDO_W := 400.0     # HUD speedo (scripts/ui/hud.gd: 330 px at -384 from the right edge)
 const PAUSE_TOP := 176.0    # below the HUD clock and wreck pips
-const MIN_PAD := 88.0       # ~44 pt at iPhone scale: Apple's minimum touch target
+const MIN_PAD := 88.0       # ~36 pt at iPhone scale (Apple asks for 44 pt; pads are 220+)
+const RESULTS_BAR_Y := 900.0  # results card: the bar replaces the "press any key" prompt line
 
 ## Pad -> input action (the same actions Boot builds). PAUSE is a tap, the rest are held.
 const ACTIONS := {

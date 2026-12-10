@@ -55,9 +55,6 @@ func _ready() -> void:
 	_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bar)
-	var hud = main.get("hud") if main else null
-	if hud and hud.get("_hint") is Label:
-		(hud.get("_hint") as Label).visible = false  # keyboard hint: no keyboard here
 	_update_safe()
 	print("TOUCH_CONTROLS on (mobile=%s touchscreen=%s safe=%s)" % [OS.has_feature("mobile"),
 		DisplayServer.is_touchscreen_available(), safe])
@@ -239,6 +236,8 @@ func _build_bar() -> void:
 		row.offset_left = safe.position.x + TouchLayout.MARGIN
 		row.offset_right = safe.end.x - TouchLayout.MARGIN
 		row.offset_bottom = safe.end.y - TouchLayout.MARGIN * 0.5
+		if ctx == "results":  # above the card's saved / preview note (y 1004)
+			row.offset_bottom = minf(row.offset_bottom, TouchLayout.RESULTS_BAR_Y + TouchLayout.MIN_PAD)
 		row.offset_top = row.offset_bottom - TouchLayout.MIN_PAD
 
 
