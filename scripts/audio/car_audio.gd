@@ -47,6 +47,7 @@ var _pools := {}                    # bus -> Array[AudioStreamPlayer]
 var _side_pool: Array[AudioStreamPlayer3D] = []
 var _side_t: Array[float] = []      # seconds since each side voice started (pass sweep)
 var _side_x: Array[float] = []
+var _side_pitch: Array[float] = []  # each pass-by's base pitch (the doppler glide rides on it)
 var _tvoices: Array[AudioStreamPlayer3D] = []
 var _tcar: Array = []               # TrafficCar per traffic voice (or null)
 var _tprev: Array[float] = []
@@ -111,6 +112,7 @@ func _ready() -> void:
 		_side_pool.append(p)
 		_side_t.append(99.0)
 		_side_x.append(0.0)
+		_side_pitch.append(1.0)
 	for i in TRAFFIC_VOICES:
 		var p := AudioStreamPlayer3D.new()
 		p.stream = load(S + "traffic/hum_loop.wav")
@@ -372,6 +374,7 @@ func _side_voice(stream: AudioStream, side: int, db: float, pitch: float) -> voi
 		if not p.playing:
 			_side_x[i] = 4.5 * signf(side) if side != 0 else 4.5
 			_side_t[i] = 0.0
+			_side_pitch[i] = pitch
 			p.position = Vector3(_side_x[i], 0.5, -5.0)
 			p.stream = stream
 			p.volume_db = db
@@ -388,6 +391,14 @@ func _passes(delta: float) -> void:
 		_side_t[i] += delta
 		var k := clampf(_side_t[i] / PASS_S, 0.0, 1.0)
 		_side_pool[i].position = Vector3(_side_x[i] * (1.0 - 0.4 * sin(k * PI)), 0.5, lerpf(-5.0, 8.0, k))
+		_side_pool[i].pitch_scale = _side_pitch[i] * doppler(k, player.kmh() if player else 0.0)
+
+
+## Pass-by pitch factor `k` (0 ahead .. 1 behind) through a pass: a little sharp while the car is
+## alongside-ahead, sliding flat as it drops behind; deeper at speed (capped at +-6%).
+static func doppler(k: float, kmh: float) -> float:
+	var depth := clampf(kmh / 300.0, 0.0, 1.0) * 0.06
+	return 1.0 + depth * cos(clampf(k, 0.0, 1.0) * PI)
 
 
 func on_bank(points: int, gaps: int) -> void:
