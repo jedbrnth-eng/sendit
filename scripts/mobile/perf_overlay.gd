@@ -31,6 +31,22 @@ static var _log_started := false   # first open this app run truncates; scene re
 
 
 ## mean / p99 / max frame ms and fps for one window of frame times (pure).
+## The beat frames should land on (pure): the frame cap, else the display rate or half of it
+## (a 120 Hz panel driven at 60 Hz reports 120), whichever the window's mean is closer to.
+static func pacing_target(ms: PackedFloat32Array, max_fps: int, refresh: float) -> float:
+	if max_fps > 0:
+		return float(max_fps)
+	if refresh <= 0.0:
+		refresh = 60.0
+	if ms.is_empty():
+		return refresh
+	var mean := 0.0
+	for v in ms:
+		mean += v
+	var fps := 1000.0 / (mean / ms.size())
+	return refresh if absf(fps - refresh) < absf(fps - refresh * 0.5) else refresh * 0.5
+
+
 ## `uneven`: share of frames more than 25% off the target interval (frame pacing; 0 = smooth).
 static func window_stats(ms: PackedFloat32Array, target_hz := 60.0) -> Dictionary:
 	if ms.is_empty():
@@ -97,8 +113,7 @@ func _process(delta: float) -> void:
 	if get_tree().paused and not show_overlay:
 		_ms.clear()
 		return
-	var target := float(Engine.max_fps) if Engine.max_fps > 0 else DisplayServer.screen_get_refresh_rate()
-	var w := window_stats(_ms, target)
+	var w := window_stats(_ms, pacing_target(_ms, Engine.max_fps, DisplayServer.screen_get_refresh_rate()))
 	_ms.clear()
 	var rid := get_viewport().get_viewport_rid()
 	var draws := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)

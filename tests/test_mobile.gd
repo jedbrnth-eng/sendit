@@ -241,9 +241,21 @@ func test_perf_window_stats() -> void:
 	runner.check(is_equal_approx(w.uneven, 1.0 / 60.0), "one frame of 60 off the 60 Hz beat (%f)" % w.uneven)
 
 
-func test_phone_frame_cap() -> void:
-	runner.check(Settings.phone_max_fps(0, "") == 60, "default: 60 fps cap")
-	runner.check(Settings.phone_max_fps(1, "") == 0, "120 setting: uncapped (display rate)")
-	runner.check(Settings.phone_max_fps(0, "120") == 0 and Settings.phone_max_fps(1, "60") == 60, "--frame-rate wins")
-	runner.check(Settings.phone_max_fps(7, "") == 0 and Settings.clamp_value("frame_rate", 7) == 1, "clamped")
-	runner.check(Settings.platform_defaults(true).frame_rate == 0, "phones start at 60")
+func test_pacing_target() -> void:
+	var sixty := PackedFloat32Array([16.6, 16.7, 16.8])
+	runner.check(PerfOverlay.pacing_target(sixty, 0, 120.0) == 60.0, "120 Hz panel at 60: beat is 60")
+	runner.check(PerfOverlay.pacing_target(PackedFloat32Array([8.3, 8.4]), 0, 120.0) == 120.0, "ProMotion: 120")
+	runner.check(PerfOverlay.pacing_target(sixty, 30, 120.0) == 30.0, "a cap wins")
+
+
+func test_frame_cap_arg() -> void:
+	runner.check(Settings.frame_cap("60") == 60 and Settings.frame_cap("0") == 0, "--frame-rate=n")
+	runner.check(Settings.frame_cap("junk") == 0 and Settings.frame_cap("-5") == 0, "junk: uncapped")
+
+
+## The iOS build runs on a vsynced 60 Hz display link (measured: 120 Hz throttles and a game-side
+## cap judders). export_ios.sh must turn Godot's ProMotion key off unless IOS_PROMOTION=1.
+func test_ios_export_pins_60hz_display_link() -> void:
+	var sh := FileAccess.get_file_as_string("res://scripts/export_ios.sh")
+	runner.check(sh.contains("Set :CADisableMinimumFrameDurationOnPhone false"), "plist key turned off")
+	runner.check(sh.contains("IOS_PROMOTION"), "opt-out for 120 Hz experiments")
