@@ -7,11 +7,14 @@ class_name GameFeel extends Node
 ## lives in scripts/fx and the camera. Reads game state only; it never changes scoring (GapScorer
 ## maths untouched) or the car's physics. main.gd calls GameFeel.attach(self) once, at the end of
 ## _ready. Every effect has a switch in FxConfig (Settings > GAME FEEL) and a phone-cheap path.
-##   near miss  world "+pts" pop-up, combo-colour edge flash, FOV kick + small shake
+##   near miss  world "+pts" pop-up, combo-colour edge flash, FOV kick + small shake; driven by the
+##              run's juice signals (main.events near_miss), so every mode's scored pass gets it
+##   checkpoint (Time Attack, main.events checkpoint) a cyan edge flash
 ##   big miss   (INSANE at 190+ km/h, at most every 8 s) a 0.3x slow-mo flash for ~0.5 s real time;
 ##              any key / pad press skips it
 ##   crash      debris, glass and spark burst (camera shake + punch-in live in ChaseCamera)
-##   pursuit    red/blue light wash from the screen edges while a cop is within ~70 m
+##   pursuit    red/blue police lights from every screen edge while a cop is within ~70 m (also
+##              while BUSTED); the game's only police screen effect
 ##   screens    a skewed bar wipe on every screen change; title = cinematic attract camera; music
 ## Proof args (visual only, never score): --fx-gap-at=a,b fires the near-miss juice on the nearest
 ## car ahead at those physics frames, as an INSANE miss; --fx-slowmo-at=n forces the slow-mo there;
@@ -25,7 +28,9 @@ var police: PoliceManager
 var screen_fx: ScreenFx
 var particles: FxParticles
 var slowmos := 0                   # proof logs / tests
-var _pending := {}                 # the gap GapScorer just scored (filled before TrafficManager.gap reaches us)
+var _pending := {}                 # the pass main.events just reported (filled before TrafficManager.gap reaches us)
+var _last_split := false           # GapScorer's split flag for the pass being scored right now
+var events: RunEvents
 var _slow_t := -1.0                # real seconds into a slow-mo (-1 = none)
 var _since_slow := 999.0
 var _frame := 0
@@ -59,6 +64,7 @@ func _ready() -> void:
 	MusicPlayer.play_for(screen)
 	if scorer:
 		scorer.gap_scored.connect(_on_scored)
+	bind_events(main.get("events"))
 	var traffic: TrafficManager = main.get("traffic")
 	if traffic:
 		traffic.gap.connect(_on_gap)  # after main.gd's own handler: the score is known by now
@@ -101,7 +107,7 @@ func _demo_gap() -> void:
 			best = c
 	if best == null:
 		return
-	_pending = {"points": 750, "clearance": 0.2, "split": false}
+	_pending = {"points": 750, "clearance": 0.2, "split": false, "kind": "car"}
 	print("FX demo gap at frame %d" % _frame)
 	_on_gap(0.2, 1, false, best)
 
@@ -112,8 +118,30 @@ func _exit_tree() -> void:
 		particles.bursts, particles.smoke_frames])
 
 
+## Listen to the run's juice signals (RunEvents, owned by main.gd). Without them (an old main) the
+## scorer's own signal still fills the pending pop-up.
+func bind_events(ev: RunEvents) -> void:
+	events = ev
+	if ev == null:
+		return
+	ev.near_miss.connect(_on_near_miss)
+	ev.checkpoint.connect(_on_checkpoint)
+
+
+## GapScorer scores first (inside main._on_gap), then main.events reports the same pass.
 func _on_scored(points: int, _mult: float, clearance: float, split: bool) -> void:
-	_pending = {"points": points, "clearance": clearance, "split": split}
+	_last_split = split
+	if events == null:
+		_pending = {"points": points, "clearance": clearance, "split": split, "kind": "car"}
+
+
+func _on_near_miss(kind: String, clearance: float, points: int) -> void:
+	_pending = {"points": points, "clearance": clearance, "split": _last_split, "kind": kind}
+	_last_split = false
+
+
+func _on_checkpoint(_index: int, _bonus_s: float) -> void:
+	screen_fx.combo_flash(Hud.CYAN, 0.8)
 
 
 func _on_gap(clearance: float, _side: int, _oncoming: bool, car: TrafficCar) -> void:
@@ -125,7 +153,8 @@ func _on_gap(clearance: float, _side: int, _oncoming: bool, car: TrafficCar) -> 
 	var co := FxConfig.gap_callout(clearance, bool(p.split))
 	var col := callout_color(String(co[1]))
 	if is_instance_valid(car):
-		screen_fx.world_pop(car.global_position, "+" + Hud._fmt(int(p.points)), col, clearance < 0.35 or bool(p.split))
+		var big := clearance < 0.35 or bool(p.split) or String(p.get("kind", "car")) in ["cop", "oncoming"]
+		screen_fx.world_pop(car.global_position, "+" + Hud._fmt(int(p.points)), col, big)
 	screen_fx.combo_flash(flash_color(scorer.multiplier if scorer else 1.0, String(co[1])),
 		lerpf(0.3, 0.7, 1.0 - clampf(clearance / 2.5, 0.0, 1.0)))
 	if camera:
@@ -209,7 +238,13 @@ func _process(delta: float) -> void:
 
 
 func _update_wash() -> void:
-	if police == null or player == null or not police.pursuit.is_chasing():
-		screen_fx.set_wash(0.0)
-		return
-	screen_fx.set_wash(FxConfig.wash_strength(police.nearest_m))
+	screen_fx.set_wash(wash_for(police.pursuit.state if police and player else -1,
+		police.nearest_m if police else INF))
+
+
+## Police light strength for a pursuit state and the nearest chaser (pure): on in a chase and
+## while BUSTED (the cop is on your bumper), off otherwise.
+static func wash_for(state: int, nearest_m: float) -> float:
+	if state != Pursuit.State.CHASE and state != Pursuit.State.BUSTED:
+		return 0.0
+	return FxConfig.wash_strength(nearest_m)

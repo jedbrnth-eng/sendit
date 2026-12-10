@@ -158,3 +158,30 @@ func test_music_tracks_exist_loop_and_follow_the_screen() -> void:
 		if fa:
 			total += fa.get_length()
 	runner.check(total < 3 * 1000 * 1000, "music stays small (%.2f MB)" % (total / 1e6))
+
+
+## The police lights run in a chase and while BUSTED, and fade with distance (one effect: ScreenFx).
+func test_police_lights_follow_pursuit_state() -> void:
+	runner.check(GameFeel.wash_for(Pursuit.State.CHASE, 5.0) == 1.0, "chase, cop on the bumper: full")
+	runner.check(GameFeel.wash_for(Pursuit.State.BUSTED, 5.0) == 1.0, "busted: lights stay on")
+	runner.check(GameFeel.wash_for(Pursuit.State.IDLE, 5.0) == 0.0, "no pursuit: off")
+	runner.check(GameFeel.wash_for(-1, 5.0) == 0.0, "no police (title, Zen): off")
+	runner.check(GameFeel.wash_for(Pursuit.State.CHASE, 200.0) == 0.0, "far chaser: off")
+
+
+## Near-miss pop-ups / slow-mo are fed by main.events (RunEvents) when it exists, so every mode's
+## scored pass drives them; GapScorer's maths is untouched (only its split flag is read).
+func test_near_miss_juice_listens_to_run_events() -> void:
+	var g := GameFeel.new()
+	var ev := RunEvents.new()
+	var sc := GapScorer.new()
+	ev.bind_scorer(sc)
+	g.bind_events(ev)
+	runner.check(ev.near_miss.is_connected(g._on_near_miss), "near_miss wired")
+	runner.check(ev.checkpoint.is_connected(g._on_checkpoint), "checkpoint wired")
+	g._on_scored(300, 1.0, 0.3, true)           # GapScorer reports first (split flag)
+	runner.check(g._pending.is_empty(), "with events bound, the scorer alone queues nothing")
+	ev.on_gap(12.0, false, true, 0.3, true, 300)  # then main.events: a split past a cop
+	runner.check(int(g._pending.get("points", 0)) == 300 and String(g._pending.get("kind", "")) == "cop"
+		and bool(g._pending.get("split", false)), "pending pop-up from near_miss (%s)" % [g._pending])
+	g.free()
