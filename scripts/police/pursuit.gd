@@ -119,6 +119,12 @@ func on_cop_hit() -> void:
 		_add_heat(1)
 
 
+## Modes hook (Police Escape): a chase that starts hot. Only raises, only while chasing.
+func raise_heat_to(h: int) -> void:
+	if state == State.CHASE and h > heat:
+		_add_heat(h - heat)
+
+
 func _add_heat(n: int) -> void:
 	var h := mini(MAX_HEAT, heat + n)
 	if h != heat:

@@ -65,7 +65,8 @@ func _ready() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_root)
+	# Full-screen effects (wreck edge flash, top shade) are children of the layer, not of _root:
+	# on phones _root is inset to the safe area (MobileSafeArea) and these must stay edge to edge.
 
 	var edge := ColorRect.new()
 	edge.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -75,7 +76,7 @@ func _ready() -> void:
 	_edge = ShaderMaterial.new()
 	_edge.shader = sh
 	edge.material = _edge
-	_root.add_child(edge)
+	add_child(edge)
 
 	# Top band gradient so white text reads over bright skyline.
 	var shade := TextureRect.new()
@@ -90,7 +91,8 @@ func _ready() -> void:
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_place(shade, Control.PRESET_TOP_WIDE, 0, 0, 0, 240)
 	shade.offset_right = 0
-	_root.add_child(shade)
+	add_child(shade)
+	add_child(_root)
 
 	# Top-left: banked.
 	_bank_cap = _label(_root, _body_font, 22, Color(1, 1, 1, 0.65))

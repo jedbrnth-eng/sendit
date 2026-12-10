@@ -20,6 +20,11 @@ const MOUSE_INDEX := 99     # desktop --touch: the real mouse acts as one finger
 
 var main: Node              # scripts/core/main.gd (screen, _menu, _results, session)
 var drive := TouchDrive.new()
+var steer := SteerInput.new()   # TILT / WHEEL steering (PADS uses the drive pads)
+var auto_throttle := false      # one-thumb play: the car always accelerates; hold BRAKE to slow
+var wheel_zone := Rect2()       # WHEEL: where a thumb landing starts the drag wheel
+var steer_value := 0.0          # TILT / WHEEL steer this frame (-1..1), for the indicator + probes
+var _run_state := -1            # RunSession state seen last frame (tilt recalibrates at GO)
 var ctx := ""
 var safe := Rect2()
 var _pads: Control
@@ -40,6 +45,7 @@ static func wanted() -> bool:
 
 
 func _ready() -> void:
+	add_to_group(&"touch_controls")
 	layer = 12  # over the HUD, results (6) and replay (7); under pause (15) and settings (20)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if main == null:
@@ -55,9 +61,34 @@ func _ready() -> void:
 	_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bar)
+	refresh_settings()
 	_update_safe()
-	print("TOUCH_CONTROLS on (mobile=%s touchscreen=%s safe=%s)" % [OS.has_feature("mobile"),
-		DisplayServer.is_touchscreen_available(), safe])
+	print("TOUCH_CONTROLS on (mobile=%s touchscreen=%s safe=%s steer=%s auto_throttle=%s)" % [OS.has_feature("mobile"),
+		DisplayServer.is_touchscreen_available(), safe, SteerInput.MODE_NAMES[steer.mode], auto_throttle])
+
+
+## Steering mode, tilt tuning and auto-throttle from Settings (launch args win, for proof runs:
+## --steer=pads|tilt|wheel, --auto-throttle / --no-auto-throttle). Called again on every apply.
+func refresh_settings() -> void:
+	var st := Settings.get_current()
+	var m: int = st.get_value("steer_mode")
+	var arg := String(LaunchArgs.get_value("steer", "")).to_upper()
+	if arg in SteerInput.MODE_NAMES:
+		m = SteerInput.MODE_NAMES.find(arg)
+	if m != steer.mode:
+		steer.calibrated = false
+		drive.release_all()
+	steer.mode = m
+	steer.sensitivity = st.get_value("tilt_sens")
+	steer.deadzone_deg = st.get_value("tilt_dead")
+	steer.invert = st.get_value("tilt_invert")
+	auto_throttle = bool(st.get_value("auto_throttle"))
+	if LaunchArgs.has("auto-throttle"):
+		auto_throttle = true
+	elif LaunchArgs.has("no-auto-throttle"):
+		auto_throttle = false
+	if is_inside_tree():
+		_update_safe()
 
 
 func _update_safe() -> void:
@@ -66,8 +97,9 @@ func _update_safe() -> void:
 		safe = TouchLayout.safe_rect_in_viewport(Vector2(DisplayServer.window_get_size()),
 			Rect2(DisplayServer.get_display_safe_area()), vp)
 	else:
-		safe = Rect2(Vector2.ZERO, vp)  # desktop: the screen's safe area is not the window's
-	drive.zones = TouchLayout.drive_zones(safe)
+		safe = MobileSafeArea.rect(get_viewport())  # desktop: whole window (or --safe-inset)
+	drive.zones = TouchLayout.zones_for(safe, steer.mode, auto_throttle)
+	wheel_zone = TouchLayout.wheel_zone(safe, drive.zones)
 
 
 func _process(_delta: float) -> void:
@@ -79,6 +111,8 @@ func _process(_delta: float) -> void:
 		_build_bar()
 	if ctx != "drive" or get_tree().paused:
 		drive.release_all()
+		steer.wheel_release(steer.wheel_finger())
+	_update_steer(_delta)
 	_sync_actions()
 	_pads.visible = ctx == "drive"
 	_pads.queue_redraw()
@@ -99,15 +133,60 @@ func _context() -> String:
 		has_results, replay)
 
 
-## Press/release the held actions to match the fingers. Only releases what this overlay pressed,
-## so a keyboard or pad held at the same time keeps working.
+## TILT / WHEEL: this frame's steer value. Tilt calibrates when the drive starts and again at GO.
+func _update_steer(delta: float) -> void:
+	steer_value = 0.0
+	if ctx != "drive" or get_tree().paused:
+		return
+	var session = main.get("session") if main else null
+	var st: int = int(session.state) if session != null else -1
+	if st != _run_state:
+		if session != null and st == RunSession.State.RUNNING:
+			steer.calibrated = false  # GO: whatever the hold is now is straight ahead
+		_run_state = st
+	match steer.mode:
+		SteerInput.Mode.TILT:
+			steer_value = steer.tilt(read_gravity(), delta)
+		SteerInput.Mode.WHEEL:
+			steer_value = steer.wheel_steer()
+
+
+## Gravity in screen space (low-passed by the OS when it can; raw accelerometer otherwise).
+## Desktop proof: --fake-tilt=<deg> rotates a fake upright phone by that many degrees.
+static func read_gravity() -> Vector3:
+	if LaunchArgs.has("fake-tilt"):
+		var a := deg_to_rad(float(LaunchArgs.get_value("fake-tilt", "0")))
+		return Vector3(sin(a), -cos(a), -0.4) * 9.8
+	var g := Input.get_gravity()
+	if g.length_squared() < 0.01:
+		g = Input.get_accelerometer()
+	return g
+
+
+## Action -> strength (0 = released) the overlay wants this frame (pure given the inputs).
+static func wanted_actions(held: Dictionary, mode: int, steer_v: float, auto_gas: bool, driving: bool) -> Dictionary:
+	var out := {}
+	for a in held:
+		out[a] = 1.0 if held[a] else 0.0
+	if mode != SteerInput.Mode.PADS:
+		out["steer_left"] = maxf(0.0, -steer_v)
+		out["steer_right"] = maxf(0.0, steer_v)
+	if auto_gas:
+		out["throttle"] = 1.0 if driving and float(out.get("brake", 0.0)) <= 0.0 else 0.0
+	return out
+
+
+## Press/release the held actions to match the fingers (and tilt / wheel / auto-throttle). Only
+## releases what this overlay pressed, so a keyboard or pad held at the same time keeps working.
 func _sync_actions() -> void:
-	var want := drive.held_actions()
+	var driving := ctx == "drive" and not get_tree().paused
+	var want := wanted_actions(drive.held_actions(), steer.mode, steer_value, auto_throttle, driving)
 	for a in want:
-		if want[a] and not _ours.get(a, false):
-			Input.action_press(a)
+		var s: float = want[a]
+		if s > 0.0:
+			Input.action_press(a, s)
 			_ours[a] = true
-		elif not want[a] and _ours.get(a, false):
+		elif _ours.get(a, false):
 			Input.action_release(a)
 			_ours[a] = false
 
@@ -148,10 +227,23 @@ func _input(e: InputEvent) -> void:
 		if z == "pause":
 			drive.release(idx)
 			tap_action.call_deferred("pause")
+		elif z == "" and steer.mode == SteerInput.Mode.WHEEL and not steer.wheel_active() \
+				and wheel_zone.has_point(pos):
+			drive.release(idx)
+			steer.wheel_press(idx, pos)
+			z = "wheel"
 	elif up:
 		drive.release(idx)
+		if idx == steer.wheel_finger():
+			steer.wheel_release(idx)
+			z = "wheel"
 	elif moved:
-		z = drive.move(idx, pos)
+		if idx == steer.wheel_finger():
+			steer.wheel_move(idx, pos)
+			z = "wheel"
+		else:
+			z = drive.move(idx, pos)
+	_update_steer(0.0)
 	_sync_actions()
 	if z != "":
 		get_viewport().set_input_as_handled()
@@ -247,6 +339,7 @@ func _build_bar() -> void:
 func _draw_pads() -> void:
 	if ctx != "drive":
 		return
+	_draw_steer()
 	var held := drive.held_pads()
 	for z in drive.zones:
 		var r: Rect2 = drive.zones[z]
@@ -276,6 +369,39 @@ func _draw_pads() -> void:
 				var tw := _display.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 				_pads.draw_string(_display, c + Vector2(-tw * 0.5, fs * 0.35), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
 					Color(LIME, ink.a) if z == "gas" else ink)
+
+
+## TILT: a small arc + needle bottom-left showing the steer; WHEEL: the drag ring under the thumb
+## (or a faint hint where to put it).
+func _draw_steer() -> void:
+	var ci := _pads
+	match steer.mode:
+		SteerInput.Mode.TILT:
+			var c := Vector2(safe.position.x + TouchLayout.MARGIN + 150.0, safe.end.y - TouchLayout.MARGIN - 40.0)
+			var r := 120.0
+			ci.draw_arc(c, r, PI + 0.5, TAU - 0.5, 32, Color(1, 1, 1, 0.28), 6.0, true)
+			var a := -PI * 0.5 + steer_value * (PI * 0.5 - 0.5)
+			ci.draw_line(c, c + Vector2(cos(a), sin(a)) * r, Color(PINK, 0.95), 6.0, true)
+			ci.draw_circle(c, 9.0, Color(1, 1, 1, 0.8))
+			var t := "TILT"
+			ci.draw_string(_display, c + Vector2(-_display.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x * 0.5, 34),
+				t, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1, 1, 1, 0.55))
+		SteerInput.Mode.WHEEL:
+			if steer.wheel_active():
+				var c := steer.wheel_anchor()
+				var r := SteerInput.WHEEL_RANGE
+				ci.draw_arc(c, r, 0.0, TAU, 48, Color(1, 1, 1, 0.3), 5.0, true)
+				ci.draw_line(c + Vector2(-r, 0), c + Vector2(r, 0), Color(1, 1, 1, 0.18), 3.0)
+				var k := Vector2(c.x + steer_value * r, c.y)
+				ci.draw_circle(k, 46.0, Color(PINK, 0.55))
+				ci.draw_arc(k, 46.0, 0.0, TAU, 32, Color(PINK, 0.95), 4.0, true)
+			else:
+				var z := wheel_zone
+				var c := Vector2(z.position.x + minf(z.size.x * 0.5, 300.0), z.end.y - 150.0)
+				ci.draw_arc(c, 110.0, 0.0, TAU, 40, Color(1, 1, 1, 0.16), 4.0, true)
+				var t := "DRAG TO STEER"
+				ci.draw_string(_display, c + Vector2(-_display.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x * 0.5, 9),
+					t, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1, 1, 1, 0.4))
 
 
 func _exit_tree() -> void:

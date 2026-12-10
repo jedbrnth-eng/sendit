@@ -18,12 +18,20 @@ shader_type canvas_item;
 uniform float red = 0.0;
 uniform float blue = 0.0;
 void fragment() {
-	vec2 d = (UV - 0.5) * vec2(1.78, 1.0);
-	float e = smoothstep(0.55, 1.1, length(d) * 1.1);
-	float left = smoothstep(0.62, 0.0, UV.x);
-	float right = smoothstep(0.38, 1.0, UV.x);
-	vec3 c = vec3(1.0, 0.08, 0.1) * red * left + vec3(0.15, 0.35, 1.0) * blue * right;
-	COLOR = vec4(c, e * max(red * left, blue * right) * 0.75);
+	// A frame of light on every screen edge, sized in screen heights so any aspect (16:9 desktop,
+	// 19.5:9 phone, 4:3 iPad) gets the same band: red washes in from the left half, blue from the
+	// right half, plus a soft side wash. (The old mask assumed 16:9 and left top/bottom unlit.)
+	float aspect = SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x;
+	float dist = min(min(UV.x, 1.0 - UV.x) * aspect, min(UV.y, 1.0 - UV.y));
+	float frame = pow(1.0 - smoothstep(0.0, 0.34, dist), 1.6);
+	float side = smoothstep(0.32, 0.0, min(UV.x, 1.0 - UV.x) * aspect / max(aspect, 1.0)) * 0.35;
+	float e = clamp(frame + side, 0.0, 1.0);
+	float left = 1.0 - smoothstep(0.3, 0.7, UV.x);
+	float right = smoothstep(0.3, 0.7, UV.x);
+	float r = red * left;
+	float b = blue * right;
+	vec3 c = (vec3(1.0, 0.08, 0.1) * r + vec3(0.15, 0.35, 1.0) * b) / max(r + b, 0.001);
+	COLOR = vec4(c, e * max(r, b) * 0.75);
 }
 """
 
@@ -52,7 +60,6 @@ func _ready() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_root)
 
 	var edge := ColorRect.new()
 	edge.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -62,7 +69,10 @@ func _ready() -> void:
 	_strobe = ShaderMaterial.new()
 	_strobe.shader = sh
 	edge.material = _strobe
-	_root.add_child(edge)
+	# The strobe is a child of the layer, not of _root: on phones _root (panel, call-outs) is inset
+	# to the safe area (MobileSafeArea) and the lights must still reach every screen edge.
+	add_child(edge)
+	add_child(_root)
 
 	_panel = Control.new()
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE

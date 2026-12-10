@@ -10,7 +10,8 @@ class_name ProfileStore
 
 const PATH := "user://profile.cfg"
 ## 2: level-up crates (crates, crate_seed). A version-1 save gets one welcome crate on load.
-const VERSION := 2
+## 3: [career] section (modes, contracts, achievements: CareerStore). Older saves start a fresh career.
+const VERSION := 3
 
 ## Where it lives (launch arg --profile-file=<path> overrides it, for probes and tests).
 static var file := PATH
@@ -47,6 +48,7 @@ static func save_to(p: Profile, path := "") -> int:
 	cf.set_value("profile", "goals", p.goals)
 	cf.set_value("profile", "crates", p.crates)
 	cf.set_value("profile", "crate_seed", p.crate_seed)
+	CareerStore.write(cf, p)
 	for car in p.loadouts:
 		cf.set_value("loadout", car, p.loadouts[car])
 	for car in p.plates:
@@ -66,6 +68,7 @@ static func load_from(path := "") -> Profile:
 		p.goal_seed = _fresh_seed()
 		p.crate_seed = _fresh_seed()
 		p.ensure_goals()
+		Career.ensure(p)
 		return p
 	var cf := ConfigFile.new()
 	var ok := cf.load(path) == OK and cf.get_value("meta", "version", -1) is int \
@@ -78,6 +81,7 @@ static func load_from(path := "") -> Profile:
 		p.goal_seed = _fresh_seed()
 		p.crate_seed = _fresh_seed()
 		p.ensure_goals()
+		Career.ensure(p)
 		return p
 	p.xp = _int(cf.get_value("profile", "xp", 0), Profile.MAX_XP)
 	p.credits = _int(cf.get_value("profile", "credits", 0), Profile.MAX_CREDITS)
@@ -119,6 +123,7 @@ static func load_from(path := "") -> Profile:
 		if CarCatalog.has(car) and t is String:
 			p.set_plate(car, t)
 	_load_crates(cf, p)
+	CareerStore.read(cf, p)
 	return p
 
 
