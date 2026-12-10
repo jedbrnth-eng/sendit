@@ -180,13 +180,16 @@ C.join([body] + discs, body_name)
 for o in list(bpy.data.objects):
     if o.type == "MESH" and o.data.materials and o.data.materials[0].name == "Bake":
         bpy.data.objects.remove(o)
-lum = col @ np.array([0.2126, 0.7152, 0.0722], np.float32)
-print("REPORT wrap luminance median %.3f (CarStyle RIG recolor_ref)" % float(np.median(lum[idx == 0])))
-print("REPORT tris", C.tri_count())
 
 
 def _to_lin(s):
     return np.where(s <= 0.04045, s / 12.92, ((s + 0.055) / 1.055) ** 2.4)
+
+
+# Linear light, like CarStyle.measure_ref and car_paint.gdshader (they recolour in linear).
+lum = _to_lin(col) @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+print("REPORT wrap luminance median %.4f linear (CarStyle RIG recolor_ref)" % float(np.median(lum[idx == 0])))
+print("REPORT tris", C.tri_count())
 
 
 def _to_srgb(v):
