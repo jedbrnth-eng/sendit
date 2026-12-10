@@ -51,5 +51,7 @@ Godot 4.7 on PATH as `godot` (or set `GODOT=/path/to/godot`). Run from the repo 
   Why: lossy import plus hand-set loop points click; a test enforces it.
 - Don't start looping audio under the headless dummy driver. Why: leaked streams error at exit.
 - Godot creates `*.gd.uid` files for new scripts; commit them with the script.
+- Crate contents are rolled when the crate is earned and stored in the profile (`Crates`), never at open time.
+  Why: rolling at open would let a reload or a garage purchase reroll the reward.
 
 Learned something durable about this repo? Add one line here in your PR.

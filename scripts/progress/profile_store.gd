@@ -9,7 +9,8 @@ class_name ProfileStore
 ## value read back is type-checked and clamped. Never crashes. Unit-tested by test_profile_store.gd.
 
 const PATH := "user://profile.cfg"
-const VERSION := 1
+## 2: level-up crates (crates, crate_seed). A version-1 save gets one welcome crate on load.
+const VERSION := 2
 
 ## Where it lives (launch arg --profile-file=<path> overrides it, for probes and tests).
 static var file := PATH
@@ -44,6 +45,8 @@ static func save_to(p: Profile, path := "") -> int:
 	cf.set_value("profile", "goal_seed", p.goal_seed)
 	cf.set_value("profile", "goal_counter", p.goal_counter)
 	cf.set_value("profile", "goals", p.goals)
+	cf.set_value("profile", "crates", p.crates)
+	cf.set_value("profile", "crate_seed", p.crate_seed)
 	for car in p.loadouts:
 		cf.set_value("loadout", car, p.loadouts[car])
 	for car in p.plates:
@@ -61,6 +64,7 @@ static func load_from(path := "") -> Profile:
 	var p := Profile.new()
 	if not FileAccess.file_exists(path):
 		p.goal_seed = _fresh_seed()
+		p.crate_seed = _fresh_seed()
 		p.ensure_goals()
 		return p
 	var cf := ConfigFile.new()
@@ -72,6 +76,7 @@ static func load_from(path := "") -> Profile:
 		DirAccess.rename_absolute(_abs(path), _abs(backup))
 		recovery_note = backup
 		p.goal_seed = _fresh_seed()
+		p.crate_seed = _fresh_seed()
 		p.ensure_goals()
 		return p
 	p.xp = _int(cf.get_value("profile", "xp", 0), Profile.MAX_XP)
@@ -113,7 +118,28 @@ static func load_from(path := "") -> Profile:
 		var t = cf.get_value("plates", key, "")
 		if CarCatalog.has(car) and t is String:
 			p.set_plate(car, t)
+	_load_crates(cf, p)
 	return p
+
+
+## Crates (version 2+). A save from before crates (no crates key) gets ONE welcome crate, not one
+## per level already reached, so nobody gets a flood. Its seed comes from goal_seed: stable, so
+## loading the same old file twice rolls the same welcome crate.
+static func _load_crates(cf: ConfigFile, p: Profile) -> void:
+	var had := cf.has_section_key("profile", "crates")
+	p.crate_seed = _int(cf.get_value("profile", "crate_seed", 0), 1 << 30)
+	if p.crate_seed == 0:
+		p.crate_seed = (p.goal_seed * 7919 + 17) & 0x3FFFFFFF
+	if not had:
+		Crates.award_welcome(p)
+		return
+	var raw = cf.get_value("profile", "crates", [])
+	if not raw is Array:
+		return
+	for c in raw:
+		var ok := Crates.sanitize(c)
+		if not ok.is_empty() and p.crates.size() < Crates.MAX_PENDING:
+			p.crates.append(ok)
 
 
 ## Where an unreadable file is moved: <path>.corrupt, or a numbered name when that backup already

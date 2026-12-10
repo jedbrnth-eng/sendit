@@ -23,6 +23,8 @@ var plates := {}         # car id -> plate text
 var goals: Array = []    # active goals (Goals.roll dictionaries)
 var goal_seed := 1
 var goal_counter := 0
+var crates: Array = []   # unopened level-up crates (Crates.roll dictionaries), oldest first
+var crate_seed := 1      # seeds crate rolls (Crates.seed_for), saved so a reload never rerolls
 
 
 func level() -> int:
@@ -106,7 +108,8 @@ func ensure_goals() -> void:
 		goal_counter += 1
 
 
-## Bank a finished run: reward XP/credits, goal bonuses, level-up credits, newly unlocked items.
+## Bank a finished run: reward XP/credits, goal bonuses, level-up credits, newly unlocked items,
+## one crate per level gained (Crates).
 ## Returns what happened, for the results screen.
 func apply_run(reward: Dictionary, stats: Dictionary) -> Dictionary:
 	ensure_goals()
@@ -131,7 +134,9 @@ func apply_run(reward: Dictionary, stats: Dictionary) -> Dictionary:
 	runs += 1
 	goals = keep
 	ensure_goals()
+	var new_crates := Crates.award_levels(self, before, after)  # one crate per level gained
 	return {
+		"crates": new_crates,
 		"xp_before": xp - gained, "xp_gained": gained, "xp_after": xp,
 		"level_before": before, "level_after": after, "levels_gained": after - before,
 		"credits_gained": earned, "level_credits": level_cr,

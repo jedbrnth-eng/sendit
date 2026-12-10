@@ -161,6 +161,11 @@ func _build_progress(root: Control, display: Font, body: Font, semi: Font) -> vo
 		rw.text = "+%d XP   +%d CR" % [int(g.xp), int(g.credits)]
 		_place(rw, Control.PRESET_TOP_RIGHT, x + 36, y + 34, 600, 26)
 		y += 72.0
+	if not prof.crates.is_empty():  # level-up crates waiting: C / pad Y opens them (main.gd)
+		var badge := CrateBadge.make(prof.crates.size(), display, body, TouchControls.wanted())
+		badge.alignment = BoxContainer.ALIGNMENT_BEGIN
+		_place(badge, Control.PRESET_TOP_RIGHT, x, y + 14, 640, 60)
+		root.add_child(badge)
 
 
 ## A save that could not be read (ProfileStore moved it aside): say so once, quietly, top centre.

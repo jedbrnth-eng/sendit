@@ -12,6 +12,7 @@ class_name CarSelect extends CanvasLayer
 
 signal chosen(id: String)
 signal cancelled
+signal crates_requested  # C / pad Y with unopened level-up crates (main.gd opens CrateScreen)
 
 const DISPLAY := "res://assets/fonts/RussoOne-Regular.ttf"
 const BODY := "res://assets/fonts/ChakraPetch-Bold.ttf"
@@ -293,6 +294,14 @@ func _build_ui() -> void:
 	_wallet.offset_right = -80
 	_wallet.offset_top = 56
 	_wallet.offset_bottom = 100
+	if not profile.crates.is_empty():
+		var badge := CrateBadge.make(profile.crates.size(), _display, _body, TouchControls.wanted())
+		badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		badge.offset_left = -560
+		badge.offset_right = -80
+		badge.offset_top = 112
+		badge.offset_bottom = 172
+		_ui.add_child(badge)
 
 	# CAR page.
 	_car_page = Control.new()
@@ -689,6 +698,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		cancelled.emit()
 	elif (key and key.physical_keycode == KEY_SPACE) or (pad and pad.button_index == JOY_BUTTON_X):
 		pick()
+	elif ((key and key.physical_keycode == KEY_C) or (pad and pad.button_index == JOY_BUTTON_Y)) and not profile.crates.is_empty():
+		UiSfx.play("ui_confirm")
+		_done = true
+		crates_requested.emit()
 	elif (key and key.physical_keycode in [KEY_ENTER, KEY_KP_ENTER]) or (pad and pad.button_index == JOY_BUTTON_A):
 		_activate()
 

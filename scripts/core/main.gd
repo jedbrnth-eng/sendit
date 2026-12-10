@@ -19,11 +19,17 @@ extends Node3D
 ## --no-focus-pause: a run you drive keeps going when the app loses focus (it pauses otherwise).
 ## --menu=settings|pause opens that menu at boot (proof shots of the menus).
 ## Police: --pursuit[=frame], --dist=<m>, --cam=pursuit (see scripts/police/police_manager.gd).
-## Replay (scripts/replay): --replay-at-end plays the end-of-round replay in proof runs too
+## --replay-at-end plays the end-of-round replay in proof runs too
 ## (--autodrive/--capture skip it otherwise); --replay-test also quits when it ends.
+## Crates (scripts/ui/crate_screen.gd): --screen=crate opens the player's level-up crates;
+## --crate-demo=<item id>|credits|next opens a demo crate on a copy of the profile (never saved),
+## auto-opening after --crate-autoopen=<s> (default 1.0). C / pad Y opens crates from the title,
+## the garage and the results card.
 
 ## Screen to open after the next scene reload (survives reload_current_scene as a static).
 static var _next_screen := ""
+## Where the crate screen goes back to (title, garage).
+static var _crate_return := "title"
 
 var highway: Highway
 var player: PlayerCar
@@ -164,6 +170,8 @@ func _pick_screen() -> String:
 		return s
 	if Boot.has_arg("screen"):
 		return String(Boot.arg("screen"))
+	if Boot.has_arg("crate-demo"):
+		return "crate"
 	return "drive" if Boot.has_arg("autodrive") else "title"
 
 
@@ -186,7 +194,21 @@ func _open(s: String) -> void:
 			var cs := CarSelect.new()
 			cs.chosen.connect(func(_id): _go("run"))
 			cs.cancelled.connect(func(): _go("title"))
+			cs.crates_requested.connect(func(): open_crates("select"))
 			add_child(cs)
+		"crate":  # level-up crates over their own stage (scripts/ui/crate_screen.gd)
+			player.autopilot = Autopilot.new(traffic)
+			audio.attract = true
+			hud.visible = false
+			var cr := CrateScreen.new()
+			if Boot.has_arg("crate-demo"):
+				cr.demo = String(Boot.arg("crate-demo"))
+				cr.profile = ProfileStore.load_from(ProfileStore.file)  # a copy: the demo never saves
+				cr.autoopen = float(Boot.arg("crate-autoopen", "1.0"))
+			elif Boot.has_arg("crate-autoopen"):  # proof of the real (saving) flow
+				cr.autoopen = float(Boot.arg("crate-autoopen"))
+			cr.finished.connect(func(): _go(_crate_return))
+			add_child(cr)
 		"run":
 			# Rolling start: the autopilot holds the car in traffic until GO.
 			var ap := Autopilot.new(traffic)
@@ -384,6 +406,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			if e.is_action_pressed("pause"):
 				open_settings()
+			elif e.is_action_pressed("camera") and has_crates():
+				open_crates("title")
 			else:
 				_go("select")  # garage hook: pick a car first
 		_:
@@ -395,8 +419,22 @@ func _unhandled_input(e: InputEvent) -> void:
 					open_pause()
 			elif e.is_action_pressed("restart"):
 				_go("run")
+			elif _results and e.is_action_pressed("camera") and not _assisted and has_crates():
+				get_viewport().set_input_as_handled()
+				open_crates("select")  # new car or part: land in the garage afterwards
 			elif _results and _results.ready_for_input:
 				_go("run")
+
+
+## Unopened level-up crates in the player's profile?
+static func has_crates() -> bool:
+	return not ProfileStore.get_current().crates.is_empty()
+
+
+## Open the crate screen, coming back to `back` (a screen name) when done.
+func open_crates(back: String) -> void:
+	_crate_return = back
+	_go("crate")
 
 
 ## Settings overlay from the title screen (the attract run keeps going behind it).

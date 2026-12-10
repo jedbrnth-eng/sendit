@@ -7,6 +7,7 @@
 - The release workflow accepts only a plain `x.y.z` in `VERSION` and passes values to its scripts through the environment.
 
 ### Added
+- **Level-up crates.** Every level you gain now earns a crate. Open it from the results card, the title screen or the garage (C or pad Y, or the CRATES button on touch): it drops in, shakes, glows in its rarity colour and bursts open. A level that unlocks a car always holds that car, free (cars are never left to luck). Any other level rolls a part you don't own yet (paint, finish, wrap, rims, lights, flames, engine tone, plate), common to legendary, up to five levels early; with nothing left it pays credits, and a part you bought before opening pays half its price back. What a crate holds is rolled when you earn it and saved with it, so reloading never rerolls it. Saves from before crates get one welcome crate. No real money: crates only come from levelling up. `--crate-demo=<item id>|credits|next` shows a demo crate (never saved).
 - **A run pauses when you switch away.** Alt-tab or click another app during the countdown or a run and the pause menu comes up instead of the car driving on into traffic. Coming back does not resume by itself: pick RESUME when you are ready. The title screen, the results and autopilot runs are not paused. `--no-focus-pause` turns it off (for filming); `tools/probe_focus_pause.gd` checks it headless.
 
 ### Fixed

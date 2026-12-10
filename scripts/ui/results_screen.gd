@@ -117,7 +117,8 @@ func _ready() -> void:
 	_place(_prompt, Control.PRESET_CENTER_TOP, -600, 902, 1200, 56)
 	_prompt.modulate.a = 0.0
 	var esc := _label(root, _body, 24, Color(1, 1, 1, 0.55))
-	esc.text = "ESC  TITLE SCREEN" + ("      R  WATCH REPLAY" if can_replay else "")
+	esc.text = "ESC  TITLE SCREEN" + ("      R  WATCH REPLAY" if can_replay else "") \
+		+ ("      C  OPEN CRATE" if _crates_earned() > 0 and not assisted else "")
 	esc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if TouchControls.wanted():  # the touch bar (RUN AGAIN / REPLAY / TITLE) replaces both lines
 		_prompt.visible = false  # the bar sits where the prompt was (TouchLayout.RESULTS_BAR_Y)
@@ -235,11 +236,23 @@ func _build_xp(root: Control) -> void:
 	sb.content_margin_left = 36
 	sb.content_margin_right = 36
 	_banner.add_theme_stylebox_override("panel", sb)
-	_banner_label = _label(_banner, _display, 40, Color.WHITE)
+	var brow := HBoxContainer.new()
+	brow.alignment = BoxContainer.ALIGNMENT_CENTER
+	brow.add_theme_constant_override("separation", 14)
+	brow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner.add_child(brow)
+	if _crates_earned() > 0:  # the drawn crate (same look as the 3D one) leads the banner
+		var icon := Control.new()
+		icon.custom_minimum_size = Vector2(44, 44)
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.draw.connect(func(): CrateBadge.draw_crate(icon, Rect2(Vector2.ZERO, Vector2(44, 44)), Color.WHITE))
+		brow.add_child(icon)
+	_banner_label = _label(brow, _display, 40, Color.WHITE)
 	_banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(_banner)
-	_place(_banner, Control.PRESET_CENTER_TOP, -240, 597, 480, 56)
-	_banner.pivot_offset = Vector2(240, 28)
+	_place(_banner, Control.PRESET_CENTER_TOP, -420, 597, 840, 56)
+	_banner.pivot_offset = Vector2(420, 28)
 	_banner.visible = false
 	_xp_shown = float(progress.xp_before)
 	_xp_level = int(progress.level_before)
@@ -273,7 +286,8 @@ func _update_xp() -> void:
 
 func _level_up(l: int) -> void:
 	_banner.visible = true
-	_banner_label.text = "LEVEL UP!  %d" % l
+	# Every level gained earns a crate (Crates, awarded in Profile.apply_run).
+	_banner_label.text = "LEVEL UP %d  →  CRATE EARNED" % l if _crates_earned() > 0 else "LEVEL UP!  %d" % l
 	UiSfx.play("level_up")
 	_banner.scale = Vector2.ONE * 1.8
 	_banner.modulate.a = 0.0
@@ -285,6 +299,10 @@ func _level_up(l: int) -> void:
 	create_tween().tween_property(_bar_fill, "color", LIME, 0.4)
 	for id in UnlockCatalog.unlocked_between(l - 1, l):
 		_unlock_chip(UnlockCatalog.get_item(id))
+
+
+func _crates_earned() -> int:
+	return (progress.get("crates", []) as Array).size()
 
 
 func _unlock_chip(it: Dictionary) -> void:
@@ -312,6 +330,8 @@ func _unlock_chip(it: Dictionary) -> void:
 	h.add_child(sw)
 	var l := _label(h, _body, 22, Color.WHITE)
 	var cost := "" if int(it.price) == 0 else "  ·  %s CR" % Hud._fmt(int(it.price))
+	if String(it.slot) == "car" and _crates_earned() > 0:
+		cost = "  ·  IN YOUR CRATE"  # milestone cars always come in that level's crate
 	l.text = "UNLOCKED  %s  %s%s" % [String(UnlockCatalog.SLOT_NAMES[it.slot]), String(it.name).to_upper(), cost]
 	_unlock_box.add_child(chip)
 	chip.modulate.a = 0.0
