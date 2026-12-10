@@ -74,7 +74,7 @@ const VEHICLES := [
 	{
 		"id": "zenko", "name": "ZENKO R3", "tagline": "Three-door hot hatch on a roof wing. Short, tough, eager.",
 		"model": "res://assets/cars/zenko/zenko.glb", "length": 4.2, "wheels": 4,
-		"hitbox": Vector2(1.18, 2.1),
+		"hitbox": Vector2(1.15, 2.1),
 		"max_kmh": 292.0, "accel": 10.2, "steer_rate": 2.15, "brake_decel": 15.5,
 		"scrape_crash_kmh": 34.0, "crash_keep": 1.05, "roll": 0.07,
 		"paints": {}, "coat": ["Paint Zenko"], "signature": false, "engine": "i6t",
@@ -83,7 +83,7 @@ const VEHICLES := [
 	{
 		"id": "okari", "name": "OKARI GT", "tagline": "Long-nose fastback with a ducktail. Smooth and fast.",
 		"model": "res://assets/cars/okari/okari.glb", "length": 4.6, "wheels": 4,
-		"hitbox": Vector2(1.18, 2.3),
+		"hitbox": Vector2(1.15, 2.3),
 		"max_kmh": 312.0, "accel": 9.6, "steer_rate": 1.95, "brake_decel": 16.0,
 		"scrape_crash_kmh": 30.0, "crash_keep": 1.0, "roll": 0.05,
 		"paints": {}, "coat": ["Paint Okari"], "signature": false, "engine": "i6t",
