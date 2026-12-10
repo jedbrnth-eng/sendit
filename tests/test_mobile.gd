@@ -171,7 +171,7 @@ func test_full_screen_overlays_cover_the_viewport_when_the_hud_is_inset() -> voi
 	# where each Control lands for a 19.5:9 phone viewport with the HUD root inset.
 	var vp := Rect2(Vector2.ZERO, PHONE_VP)
 	var safe := MobileSafeArea.from_insets(PHONE_VP, "145,0,145,26")
-	for layer in [Hud.new(), PursuitHud.new()]:
+	for layer in [Hud.new()]:
 		var who: String = layer.get_script().get_global_name()
 		runner.root.add_child(layer)
 		if not layer.is_node_ready():
@@ -259,3 +259,60 @@ func test_ios_export_pins_60hz_display_link() -> void:
 	var sh := FileAccess.get_file_as_string("res://scripts/export_ios.sh")
 	runner.check(sh.contains("Set :CADisableMinimumFrameDurationOnPhone false"), "plist key turned off")
 	runner.check(sh.contains("IOS_PROMOTION"), "opt-out for 120 Hz experiments")
+
+
+## Integration fix: the police lights are one effect, ScreenFx's full-screen pass, a direct child of
+## its layer (never inset); PursuitHud no longer draws a second strobe under the safe-area root.
+func test_police_lights_are_one_full_screen_effect() -> void:
+	var fx := ScreenFx.new()
+	runner.root.add_child(fx)
+	if not fx.is_node_ready():
+		fx._ready()
+	var lights: Control = fx.get_node_or_null("EdgeLights")
+	runner.check(lights != null and lights.get_parent() == fx, "ScreenFx lights sit on the layer itself")
+	runner.check(lights != null and lights.anchor_left == 0.0 and lights.anchor_right == 1.0
+		and lights.anchor_top == 0.0 and lights.anchor_bottom == 1.0, "lights span the whole viewport")
+	runner.check(not fx.lights_on(), "nothing to draw: the full-screen pass is hidden (no fill on phones)")
+	FxConfig.flash = false
+	fx.set_wash(1.0)
+	fx._process(0.5)
+	runner.check(fx.wash() == 0.0, "FLASH off: no police lights")
+	FxConfig.flash = true
+	fx.set_wash(1.0)
+	fx._process(0.5)
+	runner.check(fx.wash() > 0.5 and fx.lights_on(), "FLASH on: lights fade in (%.2f)" % fx.wash())
+	fx.free()
+	var ph := PursuitHud.new()
+	runner.root.add_child(ph)
+	if not ph.is_node_ready():
+		ph._ready()
+	var shaders := 0
+	for c in ph.find_children("*", "CanvasItem", true, false):
+		if (c as CanvasItem).material is ShaderMaterial:
+			shaders += 1
+	runner.check(shaders == 0, "PursuitHud draws no second police strobe (%d shader overlays)" % shaders)
+	ph.free()
+
+
+## Jed's phone sheet: the PURSUIT panel sat under the BRAKE pad. On touch it must clear every pad
+## (19.5:9 with and without insets, 16:9, 4:3) and stay on screen; desktop stays bottom centre.
+func test_pursuit_panel_never_under_a_touch_pad() -> void:
+	var cases := {
+		"19.5:9 phone": [PHONE_VP, "145,0,145,26"],
+		"19.5:9 no insets": [PHONE_VP, "0,0,0,0"],
+		"16:9": [Vector2(1920, 1080), "0,0,0,0"],
+		"4:3 iPad": [Vector2(1440, 1080), "0,0,0,20"],
+	}
+	for name in cases:
+		var vp: Vector2 = cases[name][0]
+		var safe := MobileSafeArea.from_insets(vp, String(cases[name][1]))
+		var r := PursuitHud.panel_rect(vp, safe, true)
+		runner.check(safe.encloses(r), "%s: panel inside the safe area (%s)" % [name, r])
+		runner.check(r.size.x >= PursuitHud.PANEL.x * PursuitHud.MIN_SCALE - 0.5, "%s: panel stays readable" % name)
+		for steer in [0, 1, 2]:
+			var z := TouchLayout.zones_for(safe, steer, false)
+			for k in z:
+				runner.check(not r.intersects((z[k] as Rect2).grow(8.0)),
+					"%s steer %d: panel clear of %s (%s vs %s)" % [name, steer, k, r, z[k]])
+	var d := PursuitHud.panel_rect(Vector2(1920, 1080), Rect2(0, 0, 1920, 1080), false)
+	runner.check(d == Rect2(630, 902, 660, 150), "desktop: unchanged bottom-centre panel (%s)" % d)
