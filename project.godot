@@ -24,6 +24,8 @@ window/size/window_height_override=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/vsync/vsync_mode=1
+window/handheld/orientation=4
+window/ios/hide_home_indicator=true
 
 [filesystem]
 
@@ -38,6 +40,11 @@ common/physics_interpolation=true
 
 [rendering]
 
+renderer/rendering_method.mobile="mobile"
+scaling_3d/scale.mobile=0.75
+anti_aliasing/quality/msaa_3d.mobile=0
+lights_and_shadows/directional_shadow/size.mobile=2048
+lights_and_shadows/positional_shadow/atlas_size.mobile=1024
 textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_3d=2
 anti_aliasing/quality/screen_space_aa=1
