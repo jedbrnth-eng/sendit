@@ -15,13 +15,16 @@ const TRIS := {
 	"hulk": 9000,
 	"tuktuk": 6000, "signal_head": 600, "palm": 3000, "bus_shelter": 3000, "moto_stand": 3000,
 	"shrine": 3000, "food_stall": 3000, "pier": 1200,
+	# Meshy community models (CC0 downloads, tools/meshy/props.py COMMUNITY), world set pieces.
+	"oak": 3000, "excavator": 12000, "dump_truck": 12000, "toll_booth": 2000, "container": 1200,
+	"barricade": 1500, "chevron_board": 1200, "atype_light": 1500,
 }
 ## Vehicles get the vehicle file budget (4 MB), everything else the prop budget (1.5 MB).
-const VEHICLES := ["hulk", "tuktuk"]
+const VEHICLES := ["hulk", "tuktuk", "excavator", "dump_truck"]
 ## Props whose texture also drives emission (energy): LED arrows glow; road-safety kit gets a low
 ## value standing in for retro-reflective sheeting catching headlights (the old primitives did too).
 const GLOW := {"signal_head": 6.0, "cone_a": 0.45, "cone_b": 0.45, "barrel": 0.45, "aframe": 0.5,
-	"triangle": 1.2, "water": 0.3}
+	"triangle": 1.2, "water": 0.3, "barricade": 0.35, "chevron_board": 0.5, "atype_light": 0.4}
 
 static var _cache := {}  # id -> PackedScene
 static var _glow_mats := {}

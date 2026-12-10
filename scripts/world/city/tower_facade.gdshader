@@ -18,6 +18,8 @@ uniform float floor_h = 3.7;
 uniform float bay_w = 1.5;
 uniform float window_energy = 0.65;
 uniform float crown_energy = 1.8;
+uniform float emit_keep = 0.2;     // share of the window light that survives full haze (fog: ~0)
+uniform float high_thin = 0.6;     // haze left at 220 m up (fog: 1.0, the tops vanish too)
 
 varying vec4 v_win;
 varying vec4 v_c0;
@@ -148,7 +150,7 @@ void fragment() {
 
 	// Atmospheric perspective toward the HDRI horizon colour.
 	float haze = haze_max * (1.0 - exp(-d * haze_density));
-	haze *= mix(1.0, 0.6, smoothstep(20.0, 220.0, wpos.y));
+	haze *= mix(1.0, high_thin, smoothstep(20.0, 220.0, wpos.y));
 	vec3 haze_col = mix(haze_low, haze_high, smoothstep(10.0, 260.0, wpos.y));
 
 	ALBEDO = glass_color * (1.0 - haze);
@@ -156,5 +158,5 @@ void fragment() {
 	METALLIC = 0.0;
 	ROUGHNESS = mix(0.8, rough, glass);
 	SPECULAR = mix(0.04, 0.35, glass) * (1.0 - haze);
-	EMISSION = emit * (1.0 - haze * 0.8) + haze_col * haze;
+	EMISSION = emit * (1.0 - haze * (1.0 - emit_keep)) + haze_col * haze;
 }
