@@ -25,6 +25,9 @@ extends Node3D
 ## --crate-demo=<item id>|credits|next opens a demo crate on a copy of the profile (never saved),
 ## auto-opening after --crate-autoopen=<s> (default 1.0). C / pad Y opens crates from the title,
 ## the garage and the results card.
+## Modes (scripts/modes/): title -> mode select (--screen=modes) -> garage -> run. --mode=<id> picks
+## endless|police|time|zen|daily directly; ModeRunner applies the mode, RunEvents carries the juice
+## signals (near_miss, combo_tier_changed, ...) for HUD/camera/audio.
 
 ## Screen to open after the next scene reload (survives reload_current_scene as a static).
 static var _next_screen := ""
@@ -61,6 +64,9 @@ var _escapes := 0             # progression: police escapes this run, and their 
 var _escape_heat_sum := 0
 var _max_escape_heat := 0
 var recorder := ReplayRecorder.new()  # replay hook: passive recording for the end-of-round replay
+var events := RunEvents.new()   # modes hook: juice signals (scripts/modes/run_events.gd)
+var mode_runner: ModeRunner     # modes hook: the picked mode's rules (scripts/modes/mode_runner.gd)
+var _settled := {}              # modes hook: Career.settle() of this run (results card)
 var _quitting := false
 var _finished := false
 
@@ -82,10 +88,14 @@ func _ready() -> void:
 	traffic = TrafficManager.new()
 	add_child(traffic)
 	round_seed = LaunchArgs.round_seed()  # fresh per round (scene reload) unless --seed=N
+	if GameModes.from_args(LaunchArgs.all()) != "":  # modes hook: --mode=<id>
+		GameModes.set_current(GameModes.from_args(LaunchArgs.all()))
+	round_seed = GameModes.round_seed(GameModes.current, round_seed, DailyChallenge.today_key())
 	print("ROUND_SEED ", round_seed)
 	traffic.setup(player, round_seed)
 	# Police hook: cops live in traffic; added after it so chasers move after the traffic step.
 	police = PoliceManager.new()
+	police.enabled = GameModes.police_enabled(GameModes.current)  # modes hook: Zen has no police
 	add_child(police)
 	police.setup(traffic, player, session, round_seed)
 	# Emergency-lane hazards (crash like traffic); after traffic/police so contacts see this step's moves.
@@ -122,6 +132,8 @@ func _ready() -> void:
 	pursuit_hud = PursuitHud.new()
 	add_child(pursuit_hud)
 	pursuit_hud.bind(police, session)
+	events.bind_scorer(scorer)
+	mode_runner = ModeRunner.attach(self)  # before session.state_changed -> _on_state (bonuses first)
 	if TouchControls.wanted():  # phones/tablets, or --touch: on-screen pads + menu buttons
 		var tc := TouchControls.new()
 		tc.main = self
@@ -179,6 +191,7 @@ func _open(s: String) -> void:
 	screen = s
 	session.duration_s = float(Boot.arg("run-seconds", "10" if s == "results" else "180"))
 	_assisted = Boot.has_arg("autodrive") or s == "results"
+	mode_runner.configure(s, _assisted)
 	match s:
 		"title":
 			player.autopilot = Autopilot.new(traffic)
@@ -193,9 +206,18 @@ func _open(s: String) -> void:
 			hud.visible = false
 			var cs := CarSelect.new()
 			cs.chosen.connect(func(_id): _go("run"))
-			cs.cancelled.connect(func(): _go("title"))
+			cs.cancelled.connect(func(): _go("modes"))
 			cs.crates_requested.connect(func(): open_crates("select"))
 			add_child(cs)
+		"modes":  # modes hook: mode select over the attract world (scripts/ui/mode_select.gd)
+			player.autopilot = Autopilot.new(traffic)
+			audio.attract = true
+			hud.visible = false
+			var ms := ModeSelect.new()
+			ms.endless_best = best.best_score
+			ms.chosen.connect(func(_id): _go("select"))
+			ms.cancelled.connect(func(): _go("title"))
+			add_child(ms)
 		"crate":  # level-up crates over their own stage (scripts/ui/crate_screen.gd)
 			player.autopilot = Autopilot.new(traffic)
 			audio.attract = true
@@ -245,8 +267,9 @@ func _show_results() -> void:
 	if scorer.combo_count > 0:
 		scorer.tick(scorer.combo_time_left + 0.01)
 	var prev := best.best_score
-	var is_best := best.submit(scorer.banked_total, scorer.best_combo, int(session.max_kmh))
-	if not _assisted:
+	var endless := mode_runner.mode == "endless"  # modes hook: other modes keep their own bests
+	var is_best := best.submit(scorer.banked_total, scorer.best_combo, int(session.max_kmh)) if endless else false
+	if not _assisted and endless:
 		best.save()
 	player.autopilot = Autopilot.new(traffic)
 	_results = ResultsScreen.new()
@@ -259,11 +282,20 @@ func _show_results() -> void:
 	_results.reason = session.end_reason
 	_results.new_best = is_best
 	_results.prev_best = prev
-	_results.rolled_up.connect(func(): audio.on_results(is_best))
+	_results.rolled_up.connect(func(): audio.on_results(_results.new_best))
 	_award(_results)
+	if not endless:  # modes hook: the badge shows this mode's best
+		_results.new_best = bool(_settled.get("new_mode_best", false)) and int(_settled.get("prev_mode_best", 0)) > 0
+		_results.prev_best = int(_settled.get("prev_mode_best", 0))
 	_results.can_replay = recorder.frame_count() > 0  # replay hook
 	_results.replay_requested.connect(_play_replay)
 	add_child(_results)
+	var mr := ModeResults.new()  # modes hook: contracts + mode block beside the card
+	mr.settled = _settled
+	mr.extra = mode_runner.extra_stats()
+	mr.profile = _results.profile
+	mr.assisted = _assisted
+	_results.add_child(mr)
 	hud.visible = false
 	if ReplayDirector.auto_play():
 		if session.end_reason == "wrecks":
@@ -313,6 +345,7 @@ func _on_gap(clearance: float, side: int, _oncoming: bool, car: TrafficCar) -> v
 		pts = scorer.on_pass(player.kmh(), clearance, split)
 	if pts > 0:
 		car.paid += 1
+		events.on_gap(car.half_extents.y * 2.0, _oncoming, car is CopCar, clearance, split, pts)  # modes hook
 	if pts > 0 and police.pursuit.is_chasing():
 		# Police hook: gaps during a pursuit pay +50% on top (GapScorer maths untouched).
 		scorer.combo_points += int(round(pts * 0.5))
@@ -328,7 +361,7 @@ func _on_crash(kmh: float) -> void:
 	camera.add_shake(clampf(kmh / 90.0, 0.3, 1.0))
 	audio.on_crash(kmh)
 	if session.is_running():
-		hud.on_wreck(session.wrecks_left() - 1)
+		hud.on_wreck(mode_runner.wrecks_left_for_hud())
 		scorer.on_crash()
 		hud.crash_flash()
 		session.on_wreck()
@@ -368,6 +401,9 @@ func _award(r: ResultsScreen) -> void:
 	}
 	var reward := RunReward.compute(stats)
 	var prof := ProfileStore.get_current() if not _assisted else ProfileStore.load_from(ProfileStore.file)
+	# Modes hook: contracts, achievements, mode bests, daily (their XP levels you up like run XP).
+	_settled = Career.settle(prof, Career.run_stats(stats, events, mode_runner.extra_stats()))
+	reward = Career.merge_reward(reward, _settled)
 	var outcome := prof.apply_run(reward, stats)
 	var saved := false
 	if not _assisted:
@@ -380,6 +416,12 @@ func _award(r: ResultsScreen) -> void:
 	print("PROGRESS xp=+%d (run %d, goals %d) level %d->%d credits=+%d total_cr=%d unlocked=%s goals_done=%d saved=%s capped=%s" % [
 		outcome.xp_gained, reward.xp, outcome.goal_xp, outcome.level_before, outcome.level_after,
 		outcome.credits_gained, prof.credits, outcome.unlocked, outcome.goals_done.size(), saved, reward.capped])
+	var done := 0
+	for row in _settled.contracts:
+		done += 1 if row.done else 0
+	print("CAREER mode=%s contracts_done=%d achievements=%s career_xp=%d mode_best=%d new_mode_best=%s daily=%s" % [
+		_settled.mode, done, _settled.achievements, _settled.xp, _settled.mode_best, _settled.new_mode_best,
+		_settled.daily])
 
 
 ## Police hook: an escape banks its bonus straight away.
@@ -401,6 +443,8 @@ func _unhandled_input(e: InputEvent) -> void:
 	if not pressed:
 		return
 	match screen:
+		"modes":
+			return  # ModeSelect owns its input
 		"title":
 			# Mark handled first: _go() reloads the scene, after which this node has no viewport.
 			get_viewport().set_input_as_handled()
@@ -409,7 +453,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			elif e.is_action_pressed("camera") and has_crates():
 				open_crates("title")
 			else:
-				_go("select")  # garage hook: pick a car first
+				_go("modes")  # modes hook: pick a mode, then a car
 		_:
 			if e.is_action_pressed("pause"):
 				get_viewport().set_input_as_handled()
@@ -540,6 +584,8 @@ func _finish(exit_code := 0) -> void:
 		_frame, _stats.gaps, _stats.crashes, int(_stats.max_kmh), scorer.banked_total, scorer.best_combo,
 		scorer.combo_points, int(-player.position.z), screen, RunSession.State.keys()[session.state]])
 	police.print_stats()
+	if mode_runner:
+		print(mode_runner.stats_line())
 	police.release()  # police hook: sirens off before quit
 	set_physics_process(false)
 	# Freeze the world too: traffic kept stepping for the frames below and a gap it reported then
