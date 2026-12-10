@@ -174,6 +174,7 @@ func _ready() -> void:
 			open_settings()
 		"pause":
 			open_pause.call_deferred()
+	GameFeel.attach(self)  # game feel: scripts/fx (reads the run, never changes scoring)
 
 
 func _pick_screen() -> String:
@@ -596,6 +597,7 @@ func _finish(exit_code := 0) -> void:
 			n.process_mode = Node.PROCESS_MODE_DISABLED
 	audio.shutdown()
 	UiSfx.release()
+	MusicPlayer.release()
 	CarModel.release()
 	PropKit.release()
 	audio.queue_free()

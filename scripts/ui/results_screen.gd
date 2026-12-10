@@ -92,11 +92,11 @@ func _ready() -> void:
 	_badge = _make_badge(root)
 
 	var tiles := [
-		["BEST COMBO", Hud._fmt(best_combo)],
-		["GAPS", str(gaps)],
-		["TOP SPEED", "%d KM/H" % max_kmh],
-		["DISTANCE", "%.1f KM" % (distance_m / 1000.0)],
-		["WRECKS", "%d / 3" % wrecks],
+		["BEST COMBO", Hud._fmt(best_combo), float(best_combo), func(v: float): return Hud._fmt(int(round(v)))],
+		["GAPS", str(gaps), float(gaps), func(v: float): return str(int(round(v)))],
+		["TOP SPEED", "%d KM/H" % max_kmh, float(max_kmh), func(v: float): return "%d KM/H" % int(round(v))],
+		["DISTANCE", "%.1f KM" % (distance_m / 1000.0), distance_m / 1000.0, func(v: float): return "%.1f KM" % v],
+		["WRECKS", "%d / 3" % wrecks, float(wrecks), func(v: float): return "%d / 3" % int(round(v))],
 	]
 	var w := 270.0
 	var gap := 24.0
@@ -110,6 +110,13 @@ func _ready() -> void:
 		tt.tween_property(t, "modulate:a", 1.0, 0.25)
 		t.pivot_offset = Vector2(w * 0.5, 61)
 		tt.parallel().tween_property(t, "scale", Vector2.ONE, 0.3).from(Vector2.ONE * 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		# Game feel: each tile's number counts up from zero as it lands (the final text is exact).
+		var val: Label = t.get_meta("value")
+		var fmt: Callable = tiles[i][3]
+		val.text = fmt.call(0.0)
+		tt.parallel().tween_method(func(v: float): val.text = fmt.call(v), 0.0, float(tiles[i][2]), 0.9) \
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tt.tween_callback(func(): val.text = String(tiles[i][1]))
 
 	_prompt = _label(root, _display, 40, Color.WHITE)
 	(_prompt as Label).text = "PRESS ANY KEY / A TO RUN AGAIN"
@@ -146,6 +153,7 @@ func _unhandled_input(e: InputEvent) -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	_score.text = Hud._fmt(int(round(_shown)))
+	_roll_ticks(delta)
 	if ready_for_input:
 		_prompt.modulate.a = 0.55 + 0.45 * (0.5 + 0.5 * sin(_t * 4.0))
 	if new_best and _badge.visible:
@@ -153,8 +161,26 @@ func _process(delta: float) -> void:
 	_update_xp()
 
 
+## Game feel: a soft tick while the banked score counts up, quickening with the roll.
+var _tick_t := 0.0
+var _last_shown := 0.0
+
+
+func _roll_ticks(delta: float) -> void:
+	var moving := _shown - _last_shown > 0.5
+	_last_shown = _shown
+	if not moving:
+		return
+	_tick_t -= delta
+	if _tick_t <= 0.0:
+		UiSfx.play("ui_tick", -20.0)
+		_tick_t = 0.07
+
+
 func _landed() -> void:
 	_score.scale = Vector2.ONE * 1.18
+	_score.add_theme_color_override("font_color", Color.WHITE)  # lands with a white flash, settles gold
+	create_tween().tween_method(func(c: Color): _score.add_theme_color_override("font_color", c), Color.WHITE, GOLD, 0.45)
 	create_tween().tween_property(_score, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_badge.visible = new_best or prev_best > 0
 	_badge.scale = Vector2.ONE * 2.2
@@ -381,6 +407,7 @@ func _tile(root: Control, caption: String, value: String) -> Control:
 	var val := _label(v, _display, 48, Color.WHITE)
 	val.text = value
 	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p.set_meta("value", val)
 	root.add_child(p)
 	return p
 

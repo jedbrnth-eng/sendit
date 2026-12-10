@@ -1,0 +1,177 @@
+# Copyright (c) 2026 Jed Brown
+# SPDX-License-Identifier: GPL-3.0-only
+# Part of SendIt: https://github.com/jedbrnth-eng/sendit
+
+class_name ScreenFx extends CanvasLayer
+## Screen-space juice between the speed post pass (layer -1) and the HUD:
+##   * a screen-edge flash in the live combo's heat colour on every scored gap
+##   * police lights washing red/blue in from the screen edges while a cop is close in a pursuit
+##   * slow-mo: a white hit flash and letterbox bars that slide in and out
+##   * world-anchored score pop-ups ("+250") that float up off the car you just passed
+## One ColorRect + one small shader for the edge and wash, a few Labels for the pop-ups.
+
+const BODY := "res://assets/fonts/ChakraPetch-Bold.ttf"
+const DISPLAY := "res://assets/fonts/RussoOne-Regular.ttf"
+const MAX_POPS := 6
+const SHADER := """
+shader_type canvas_item;
+uniform vec4 tint : source_color = vec4(1.0, 0.82, 0.35, 1.0);
+uniform float amount = 0.0;      // combo edge flash 0..1
+uniform float wash = 0.0;        // police wash 0..1
+uniform float phase = 0.0;       // police strobe phase (radians)
+uniform float hit = 0.0;         // slow-mo white hit 0..1
+void fragment() {
+	vec2 d = (UV - 0.5) * vec2(1.78, 1.0);
+	float e = smoothstep(0.68, 1.1, length(d) * 1.1);
+	vec3 col = tint.rgb * amount * e;
+	float a = amount * e;
+	// Police: red floods in from the left, blue from the right, swapping on a double-flash strobe.
+	float s = step(0.0, sin(phase)) * (0.6 + 0.4 * step(0.0, sin(phase * 4.0)));
+	float l = smoothstep(0.45, 0.0, UV.x) * s;
+	float r = smoothstep(0.55, 1.0, UV.x) * (1.0 - s);
+	float top = smoothstep(0.35, 0.0, UV.y) * 0.5;
+	vec3 red = vec3(1.0, 0.08, 0.12);
+	vec3 blue = vec3(0.1, 0.35, 1.0);
+	vec3 pc = red * (l + top * s) + blue * (r + top * (1.0 - s));
+	float pa = wash * clamp(l + r + top, 0.0, 1.0) * 0.32;
+	col += pc * wash * 0.32;
+	a += pa;
+	col += vec3(1.0) * hit;
+	a += hit;
+	COLOR = vec4(col / max(a, 0.001), clamp(a, 0.0, 1.0));
+}
+"""
+
+var _mat: ShaderMaterial
+var _amount := 0.0
+var _wash := 0.0
+var _wash_target := 0.0
+var _phase := 0.0
+var _hit := 0.0
+var _bars: Array[ColorRect] = []
+var _bar_k := 0.0
+var _bar_target := 0.0
+var _pops: Control
+var _body: Font
+var _display: Font
+var pops_shown := 0               # world pop-ups spawned (proof logs / tests)
+
+
+func _ready() -> void:
+	layer = 0
+	_body = load(BODY)
+	_display = load(DISPLAY)
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh := Shader.new()
+	sh.code = SHADER
+	_mat = ShaderMaterial.new()
+	_mat.shader = sh
+	rect.material = _mat
+	add_child(rect)
+	for top in [true, false]:
+		var b := ColorRect.new()
+		b.color = Color(0, 0, 0, 0.92)
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.set_anchors_preset(Control.PRESET_TOP_WIDE if top else Control.PRESET_BOTTOM_WIDE)
+		b.visible = false
+		add_child(b)
+		_bars.append(b)
+	_pops = Control.new()
+	_pops.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pops.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_pops)
+
+
+## Edge flash in the combo's colour, strength 0..1.
+func combo_flash(color: Color, strength: float) -> void:
+	if not FxConfig.flash:
+		return
+	_mat.set_shader_parameter("tint", color)
+	_amount = maxf(_amount, clampf(strength, 0.0, 1.0))
+
+
+## Police wash target 0..1 (eases toward it).
+func set_wash(strength: float) -> void:
+	_wash_target = strength if FxConfig.flash else 0.0
+
+
+## Slow-mo started (true) / ended (false): hit flash + letterbox bars.
+func slowmo(on: bool) -> void:
+	_bar_target = 1.0 if on else 0.0
+	if on and FxConfig.flash:
+		_hit = 0.32
+
+
+## "+250" floating up off a world position, in the call-out's colour.
+func world_pop(world_pos: Vector3, text: String, color: Color, big: bool) -> void:
+	var cam := get_viewport().get_camera_3d() if get_viewport() else null
+	if cam == null or cam.is_position_behind(world_pos):
+		return
+	if _pops.get_child_count() >= MAX_POPS:
+		_pops.get_child(0).queue_free()
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_override("font", _display if big else _body)
+	l.add_theme_font_size_override("font_size", 46 if big else 36)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_constant_override("outline_size", 10)
+	l.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.1, 0.9))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.set_meta("world", world_pos)
+	l.set_meta("age", 0.0)
+	_pops.add_child(l)
+	l.size = l.get_minimum_size()
+	l.pivot_offset = l.size * 0.5
+	l.scale = Vector2.ONE * 1.7
+	_place_pop(l, cam)
+	pops_shown += 1
+
+
+func _place_pop(l: Label, cam: Camera3D) -> void:
+	var wp: Vector3 = l.get_meta("world")
+	var age: float = l.get_meta("age")
+	if cam.is_position_behind(wp):
+		l.visible = false
+		return
+	var p := cam.unproject_position(wp + Vector3(0, 1.4 + age * 1.6, 0))
+	# Keep it on screen: a car passed at the edge still shows its points.
+	var vs := get_viewport().get_visible_rect().size
+	p.x = clampf(p.x, l.size.x * 0.6, vs.x - l.size.x * 0.6)
+	p.y = clampf(p.y, l.size.y + 160.0, vs.y - l.size.y)
+	l.position = p - l.size * 0.5 - Vector2(0, age * 90.0)
+
+
+func _process(delta: float) -> void:
+	var real := delta / maxf(Engine.time_scale, 0.05)  # fades run in real time through slow-mo
+	_amount = maxf(0.0, _amount - real * 2.2)
+	_wash = lerpf(_wash, _wash_target, clampf(real * 3.0, 0.0, 1.0))
+	_phase += real * TAU * 2.2
+	_hit = maxf(0.0, _hit - real * 2.0)
+	_mat.set_shader_parameter("amount", _amount)
+	_mat.set_shader_parameter("wash", _wash)
+	_mat.set_shader_parameter("phase", _phase)
+	_mat.set_shader_parameter("hit", _hit)
+	_bar_k = move_toward(_bar_k, _bar_target, real * 5.0)
+	var vs := get_viewport().get_visible_rect().size
+	for i in _bars.size():
+		var b := _bars[i]
+		b.visible = _bar_k > 0.0
+		var h := vs.y * 0.085 * _bar_k * _bar_k * (3.0 - 2.0 * _bar_k)
+		if i == 0:
+			b.offset_top = 0.0
+			b.offset_bottom = h
+		else:
+			b.offset_top = -h
+			b.offset_bottom = 0.0
+	var cam := get_viewport().get_camera_3d()
+	for l: Label in _pops.get_children():
+		var age: float = l.get_meta("age") + real
+		l.set_meta("age", age)
+		if age > 1.0 or cam == null:
+			l.queue_free()
+			continue
+		l.scale = Vector2.ONE * lerpf(1.7, 1.0, clampf(age / 0.14, 0.0, 1.0))
+		l.modulate.a = clampf((1.0 - age) / 0.35, 0.0, 1.0)
+		_place_pop(l, cam)
