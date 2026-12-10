@@ -179,7 +179,7 @@ const VEHICLES := [
 		"id": "maple", "name": "MAPLE 76", "tagline": "Seventies fastback coupe. Light and lively, a little loose.",
 		"model": "res://assets/cars/maple/maple.glb", "length": 4.35, "wheels": 4,
 		"hitbox": Vector2(1.18, 2.17),
-		"max_kmh": 282.0, "accel": 9.6, "steer_rate": 2.20, "brake_decel": 15.0,
+		"max_kmh": 290.0, "accel": 10.4, "steer_rate": 2.20, "brake_decel": 15.0,
 		"scrape_crash_kmh": 27.0, "crash_keep": 0.95, "roll": 0.075,
 		"paints": {}, "coat": ["Paint Maple"], "signature": false, "engine": "i6t",
 		"hood_cam": Vector3(0, 1.12, -0.90), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 1.15,
