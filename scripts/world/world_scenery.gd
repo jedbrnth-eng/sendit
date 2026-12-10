@@ -58,6 +58,7 @@ var _font_body: Font
 var _props := {}          # id -> [Mesh, Material, Transform3D] (for MultiMesh)
 var _crane: ArrayMesh
 var _pylon: ArrayMesh
+var _cable_sets := {}     # side -> ArrayMesh (built once: building them per chunk was a 24 ms hitch)
 
 
 # --- pure layout -------------------------------------------------------------------------------
@@ -129,6 +130,8 @@ func _ready() -> void:
 	_mats.amber_beacon = amber_beacon
 	_crane = _build_crane()
 	_pylon = _build_pylon()
+	for side in [-1.0, 1.0]:
+		_cable_sets[side] = _cables(side)
 	PropKit.warm()
 
 
@@ -576,7 +579,7 @@ func _bridge_pylons(c: Node3D) -> void:
 		p.position = Vector3(side * (W + 3.0), 0, z)
 		c.add_child(p)
 		var cables := MeshInstance3D.new()
-		cables.mesh = _cables(side)
+		cables.mesh = _cable_sets[side]
 		cables.material_override = _mats.cable
 		cables.position = Vector3(0, 0, z)
 		cables.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
