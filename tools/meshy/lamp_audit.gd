@@ -5,8 +5,8 @@
 extends SceneTree
 ## Lamp audit for the Meshy community cars: for every garage car, community traffic row and police
 ## row, builds the car through CarModel and prints one LAMP line per car: authored head/tail
-## triangles, generated strips (none = good), and the worst gap (cm) between a lamp lens and the
-## body surface (CarModel.lamp_gaps). usage:
+## triangles, generated body-hugging strips, which corners are lit, and the worst gap (cm) between a
+## flare / strip and the body surface (CarModel.lamp_report). ok = every gap <= 4 cm, 4 corners lit. usage:
 ##   godot --headless --path . -s tools/meshy/lamp_audit.gd
 
 const DIR := "res://assets/traffic/meshy_community/"
@@ -27,11 +27,12 @@ func _init() -> void:
 		var worst := 0.0
 		for g in info.gaps:
 			worst = maxf(worst, g)
-		var ok: bool = worst <= CarModel.LAMP_MAX_GAP and info.strips == 0
+		var cl: Dictionary = car.get_meta("lamp_clusters")
+		var ok: bool = worst <= CarModel.LAMP_MAX_GAP and cl.has("hl") and cl.has("hr") and cl.has("tl") and cl.has("tr")
 		if not ok:
 			bad += 1
-		print("LAMP %-20s head %5d tail %5d strips %d clusters %d worst_gap_cm %6.1f %s" % [
-			r[0], info.head, info.tail, info.strips, info.gaps.size(), worst * 100.0, "ok" if ok else "BAD"])
+		print("LAMP %-20s head %5d tail %5d strips %d corners %s worst_gap_cm %6.1f %s" % [
+			r[0], info.head, info.tail, info.strips, ",".join(cl.keys()), worst * 100.0, "ok" if ok else "BAD"])
 		if OS.get_environment("LAMP_VERBOSE") != "":
 			print("   gaps cm ", info.gaps.map(func(g): return snappedf(g * 100.0, 0.1)))
 		car.free()
