@@ -35,6 +35,11 @@ HEAD = {"y_max": -1.7, "z": (0.55, 0.95), "ax": (0.4, 1.1)}
 TAIL = {"y_min": 1.8, "z": (0.7, 1.15), "ax": (0.4, 1.1)}
 GLASS = {"z_min": 1.0, "y": (-0.9, 1.8), "ax_max": 1.0, "max_up": 0.97}
 
+# Lamp boxes (car space, front -Y): the round projector headlights are grey/chrome rings, so the
+# white-glass finder only caught 5 faces; take the grey (unsaturated, not black) faces in the box.
+HEAD_BOXES = [(-0.95, -0.5, -2.2, -1.6, 0.68, 0.92), (0.5, 0.95, -2.2, -1.6, 0.68, 0.92)]
+HEAD_PRED = lambda col, sat, mx: (sat < 0.22) & (mx > 0.22)  # noqa: E731
+
 REGIONS = [   # boxes: (a0, a1, z0, z1), a = x on the front/rear faces, y on the sides
     {"name": "left_fender_badge", "face": "-x", "box": (-1.02, -0.66, 0.81, 1.0), "mode": "all"},
     {"name": "left_sill_badge", "face": "-x", "box": (0.82, 1.04, 0.22, 0.39), "mode": "all"},

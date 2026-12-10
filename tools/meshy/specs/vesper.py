@@ -32,8 +32,11 @@ CUT_R = 0.41
 CUT_X = (0.64, 1.25)
 
 HEAD = {"y_max": -1.9, "z": (0.45, 0.8), "ax": (0.45, 1.15)}
-TAIL = {"y_min": 2.05, "z": (0.45, 0.95), "ax": (0.2, 1.15)}
+TAIL = {"y_min": 2.05, "z": (0.64, 0.95), "ax": (0.2, 1.15)}   # the slim upper light strips, not the red bumper below
 GLASS = {"z_min": 0.85, "y": (-1.2, 0.6), "ax_max": 0.95, "max_up": 0.97}
+
+# The headlights are dark slanted slits (no white glass in the texture): dark faces in the zone.
+HEAD_PRED = lambda col, sat, mx: mx < 0.14  # noqa: E731
 
 REGIONS = []
 DECAL = None

@@ -33,7 +33,7 @@ CUT_X = (0.62, 1.18)
 
 HEAD = {"y_max": -1.85, "z": (0.5, 0.85), "ax": (0.4, 1.1)}
 TAIL = {"y_min": 1.95, "z": (0.5, 1.0), "ax": (0.2, 1.1)}
-GLASS = {"z_min": 0.85, "y": (-1.0, 1.0), "ax_max": 0.95, "max_up": 0.97}
+GLASS = {"z_min": 0.85, "y": (-1.0, 1.45), "ax_max": 0.95, "max_up": 0.97}   # the fastback rear window runs to y 1.7
 
 REGIONS = []
 DECAL = None
