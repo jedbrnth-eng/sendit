@@ -106,6 +106,8 @@ const MODELS := [
 	[M + "flat_nairn.glb", 7.00, 2.40, 2, 0.85, -1, false],   # White flatbed utility truck
 	[M + "flat_oban.glb", 6.20, 2.40, 2, 0.85, -1, false],   # White light dropside truck
 	[M + "flat_pladda.glb", 8.00, 2.40, 2, 0.85, -1, false],   # Red stake-bed truck
+	[M + "box_quarry.glb", 8.50, 2.45, 2, 0.80, -1, false],   # White box truck
+	[M + "camper_rhona.glb", 6.00, 2.20, 1, 0.85, -1, false],   # Pale blue panel-van camper
 	# --- Meshy community cars (end) ---
 ]
 # Fictional paint pool: mostly the greys/whites/darks real traffic is, plus a few loud ones.

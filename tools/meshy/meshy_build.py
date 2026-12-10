@@ -141,7 +141,9 @@ grow = (z > S.GLASS["z_min"] - 0.3) & (y > S.GLASS["y"][0] - 0.3) & (y < S.GLASS
 glass = FS.dilate(glass, pairs, grow, 60)
 livery = S.is_paint(col, sat, mx)
 idx = np.ones(n, np.int32)                  # trim
-idx[livery & ~dark] = 0                     # wrap
+# A near-black car (spec DARK_PAINT = True) keeps its dark body texels as paint, or the whole body
+# would fall to trim and the garage paint could not recolour it.
+idx[livery & (~dark | getattr(S, "DARK_PAINT", False))] = 0   # wrap
 idx[glass] = 2
 idx[head] = 3
 idx[tail] = 4

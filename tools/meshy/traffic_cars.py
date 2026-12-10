@@ -124,6 +124,10 @@ CARS = {
     "flat_nairn": {"slot": "t3_195", "desc": "White flatbed utility truck", "length": 7.0, "tris": 28000, "wheel_r": 0.42, "blank": [F(-0.38, 0.2, 1.08, 1.24), F(-0.3, 0.16, 0.47, 0.7), S(-2.8, -2.2, 0.95, 1.62, (0.9, 0.9, 0.9)), S(-3.15, -2.8, 0.5, 1.02, (0.9, 0.9, 0.9))]},
     "flat_oban": {"slot": "t3_201", "desc": "White light dropside truck", "length": 6.2, "tris": 26000, "wheel_r": 0.38, "width_scale": 0.97},
     "flat_pladda": {"slot": "t3_205", "desc": "Red stake-bed truck", "length": 8.0, "tris": 28000, "wheel_r": 0.5, "width_scale": 0.76, "height_scale": 0.86},
+    "box_quarry": {"slot": "t3_214", "desc": "White box truck", "length": 8.5, "tris": 26000, "wheel_r": 0.5, "width_scale": 0.85, "height_scale": 0.94, "axles": [-3.27, 1.44, 2.28], "blank": [F(-0.5, 0.55, 0.55, 0.85, (0.85, 0.85, 0.86))], "lamps": {"body_diff": 0.18, "head": [F(-1.0, -0.5, 0.7, 1.1), F(0.5, 1.0, 0.7, 1.1)], "tail": [R(-1.15, -0.6, 0.75, 1.15), R(0.6, 1.15, 0.75, 1.15)]}},
+    "camper_rhona": {"slot": "t3_253", "desc": "Pale blue panel-van camper", "length": 6.0, "tris": 24000, "wheel_r": 0.36, "width_scale": 0.84, "height_scale": 0.93, "blank": [F(-0.35, 0.35, 0.42, 0.68), F(-0.14, 0.14, 1.05, 1.3, (0.62, 0.72, 0.75)), R(0.1, 0.8, 0.75, 1.12, (0.62, 0.72, 0.75))]},
+    "police_sedan_sheriff": {"slot": "t3_290", "desc": "Black and white eighties sheriff sedan", "length": 5.3, "tris": 22000, "police": True, "heat": 3, "blank": [F(-0.45, 0.36, 0.68, 0.83, (0.85, 0.85, 0.86)), F(-0.07, 0.07, 0.87, 1.0, (0.03, 0.03, 0.035)), R(-0.37, 0.5, 0.32, 0.53, (0.85, 0.85, 0.86))]},
+    "police_sedan_city": {"slot": "t3_291", "desc": "White city police sedan", "length": 5.3, "tris": 22000, "police": True, "heat": 3, "blank": [R(-0.32, 0.38, 0.66, 0.87, (0.86, 0.86, 0.87)), R(-0.07, 0.07, 0.86, 0.98, (0.86, 0.86, 0.87))], "lamps": {"head": [F(-0.97, -0.45, 0.58, 0.78), F(0.37, 0.88, 0.58, 0.78)], "tail": [R(-0.86, -0.42, 0.68, 0.89), R(0.5, 0.94, 0.68, 0.89)]}},
 }
 
 
@@ -159,6 +163,7 @@ CLASS = {
     "tow": {"width": 2.45, "weight": 1, "speed": 0.85, "lane": -1},
     "flat": {"width": 2.4, "weight": 2, "speed": 0.85, "lane": -1},
     "tanker": {"width": 2.5, "weight": 1, "speed": 0.82, "lane": -1},
+    "camper": {"width": 2.2, "weight": 1, "speed": 0.85, "lane": -1},
 }
 
 
