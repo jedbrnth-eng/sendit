@@ -26,6 +26,12 @@ const DEFAULTS := {
 	"auto_quality": true, # AUTO: step quality down when frames run slow (QualityGovernor)
 	"mirror_size": 1,    # 0 small, 1 medium, 2 large
 	"replay": true,      # end-of-round highlight replay (scripts/replay)
+	# Game feel (scripts/fx/fx_config.gd): 0 off, 1 lite (phone path), 2 full; and three switches.
+	"fx_speed": 2,       # speed post pass: streaks + vignette (lite), + radial blur (full)
+	"fx_particles": 2,   # tyre smoke, crash debris/glass, scrape sparks
+	"fx_shake": true,    # camera shake on near misses and at top speed
+	"fx_slowmo": true,   # slow-mo flash on a big near miss
+	"fx_flash": true,    # combo-colour edge flash, police light wash
 }
 const DRAW_SCALE := [0.55, 0.8, 1.0]
 
@@ -67,11 +73,11 @@ static func clamp_value(key: String, v):
 	match key:
 		"master", "music", "sfx":
 			return clampf(float(v), 0.0, 1.0)
-		"shadows", "glow", "draw":
+		"shadows", "glow", "draw", "fx_speed", "fx_particles":
 			return clampi(int(v), 0, 2)
 		"fov":
 			return clampf(snappedf(float(v), 1.0), -10.0, 15.0)
-		"fullscreen", "hood_cam", "replay", "auto_quality":
+		"fullscreen", "hood_cam", "replay", "auto_quality", "fx_shake", "fx_slowmo", "fx_flash":
 			return bool(v)
 		"mirrors":
 			return MirrorConfig.clamp_mode(v)
@@ -95,6 +101,7 @@ static func platform_defaults(is_mobile: bool) -> Dictionary:
 			d[k] = 0
 		d["mirrors"] = MirrorConfig.OFF
 		d["fullscreen"] = true
+		d.merge(FxConfig.defaults(true), true)
 	return d
 
 
@@ -298,6 +305,9 @@ func apply(tree: SceneTree = null) -> void:
 	Highway.draw_scale = DRAW_SCALE[gfx.get_value("draw")]
 	ChaseCamera.fov_offset = get_value("fov")
 	ChaseCamera.start_hood = get_value("hood_cam")
+	FxConfig.apply_values(values)
+	if LaunchArgs.has("fx"):  # --fx=off|lite|full: proof and perf runs
+		FxConfig.apply_override(String(LaunchArgs.get_value("fx")))
 	apply_keys()
 	if DisplayServer.get_name() != "headless" and not LaunchArgs.has("capture") and not LaunchArgs.has("windowed") \
 			and not mobile:
