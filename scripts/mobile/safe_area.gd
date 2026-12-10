@@ -39,11 +39,13 @@ static func full_rect_offsets(size: Vector2, safe: Rect2) -> Array:
 
 
 ## Move a full-rect Control (a HUD root) inside the safe area. Returns true when it changed.
-static func inset(c: Control, vp: Viewport) -> bool:
+## Only HUD text and buttons go there: full-screen effects (edge flash, police strobe, shades)
+## must be siblings of that root, never children, so they still cover the whole display.
+static func inset(c: Control, vp: Viewport, safe := Rect2()) -> bool:
 	if c == null or not is_instance_valid(c) or vp == null:
 		return false
 	var size := vp.get_visible_rect().size
-	var o := full_rect_offsets(size, rect(vp))
+	var o := full_rect_offsets(size, safe if safe.has_area() else rect(vp))
 	if is_equal_approx(c.offset_left, o[0]) and is_equal_approx(c.offset_top, o[1]) \
 			and is_equal_approx(c.offset_right, o[2]) and is_equal_approx(c.offset_bottom, o[3]):
 		return false

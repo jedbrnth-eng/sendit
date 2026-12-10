@@ -163,6 +163,51 @@ func test_safe_area_insets_move_the_hud_root() -> void:
 	runner.check(MobileSafeArea.from_insets(size, "2000,0,2000,0") == Rect2(Vector2.ZERO, size), "impossible: full")
 
 
+## Jed (iPhone 17 Pro Max): "during a police chase the lights don't fill the entire screen".
+## The HUD roots are inset to the safe area on phones; every full-screen effect (police strobe,
+## wreck edge flash, top shade) must stay on the real viewport rect, edge to edge.
+func test_full_screen_overlays_cover_the_viewport_when_the_hud_is_inset() -> void:
+	# The runner's tree isn't processing (we run inside SceneTree._init), so check the layout maths:
+	# where each Control lands for a 19.5:9 phone viewport with the HUD root inset.
+	var vp := Rect2(Vector2.ZERO, PHONE_VP)
+	var safe := MobileSafeArea.from_insets(PHONE_VP, "145,0,145,26")
+	for layer in [Hud.new(), PursuitHud.new()]:
+		var who: String = layer.get_script().get_global_name()
+		runner.root.add_child(layer)
+		if not layer.is_node_ready():
+			layer._ready()
+		var hud_root: Control = layer.get("_root")
+		var o := MobileSafeArea.full_rect_offsets(PHONE_VP, safe)
+		hud_root.offset_left = o[0]
+		hud_root.offset_top = o[1]
+		hud_root.offset_right = o[2]
+		hud_root.offset_bottom = o[3]
+		runner.check(_rect_in(hud_root, vp).is_equal_approx(safe), "%s: HUD root on the safe area (%s)" % [who, _rect_in(hud_root, vp)])
+		var overlays := 0
+		for c in layer.get_children():
+			if c is Control and c != hud_root and (c as Control).anchor_right == 1.0:
+				overlays += 1
+				var r := _rect_in(c, vp)
+				runner.check(r.position.is_equal_approx(vp.position) and is_equal_approx(r.size.x, vp.size.x),
+					"%s: full-screen %s starts at the screen corner and spans the full width (%s)" % [who, c.get_class(), r])
+		runner.check(overlays >= 1, "%s: full-screen effects sit outside the inset HUD root" % who)
+		for c in hud_root.get_children():  # a shader overlay under the inset root would be clipped
+			if c is Control and (c as Control).material != null and (c as Control).anchor_left == 0.0 \
+					and (c as Control).anchor_right == 1.0 and (c as Control).anchor_bottom == 1.0:
+				runner.check(false, "%s: full-screen effect %s is clipped to the safe area" % [who, c.name])
+		layer.free()
+
+
+## A Control's rect inside a parent rect, from its anchors and offsets (no tree needed).
+func _rect_in(c: Control, parent: Rect2) -> Rect2:
+	var p := c.get_parent()
+	if p is Control:
+		parent = _rect_in(p, parent)
+	var a := parent.position + Vector2(c.anchor_left, c.anchor_top) * parent.size + Vector2(c.offset_left, c.offset_top)
+	var b := parent.position + Vector2(c.anchor_right, c.anchor_bottom) * parent.size + Vector2(c.offset_right, c.offset_bottom)
+	return Rect2(a, b - a)
+
+
 func test_new_settings_defaults_and_clamps() -> void:
 	var d := Settings.platform_defaults(true)
 	runner.check(d.steer_mode == 0 and d.auto_throttle == false and d.haptics == true, "phone defaults: pads, gas pad, haptics on")
