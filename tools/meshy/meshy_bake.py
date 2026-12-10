@@ -62,7 +62,10 @@ bm.from_mesh(hi.data)
 # Meshy splits vertices at every UV seam: weld them (UVs live on loops, so they survive) or the
 # decimated mesh stays thousands of loose fragments and the new unwrap is confetti.
 nv = len(bm.verts)
-bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0008)
+# KEEP_UV welds after the decimation instead: welded seams let the collapse drag texels across UV
+# islands (white headlight smears on a bonnet); split islands keep their borders, then get closed.
+if not getattr(S, "KEEP_UV", False):
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0008)
 print("REPORT welded verts %d -> %d" % (nv, len(bm.verts)))
 dead = []
 for f in bm.faces:
@@ -92,13 +95,28 @@ for o in bpy.data.objects:
     o.select_set(o == lo)
 bpy.ops.object.modifier_apply(modifier="dec")
 print("REPORT high tris %d -> low %d" % (tris, sum(len(p.vertices) - 2 for p in lo.data.polygons)))
-while lo.data.uv_layers:
-    lo.data.uv_layers.remove(lo.data.uv_layers[0])
-lo.data.uv_layers.new(name="UVMap")
-bpy.ops.object.mode_set(mode="EDIT")
-bpy.ops.mesh.select_all(action="SELECT")
-bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.002, area_weight=0.0)
-bpy.ops.object.mode_set(mode="OBJECT")
+if getattr(S, "KEEP_UV", False):
+    bm = bmesh.new()
+    bm.from_mesh(lo.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0008)
+    bm.to_mesh(lo.data)
+    bm.free()
+# KEEP_UV (spec): keep Meshy's own UVs through the decimation and use its colour texture as the base
+# (no Cycles bake). Selected-to-active baking from a ~1M-face scan onto a 40k body misses where the
+# two surfaces drift apart and smears white patches over bonnets and glass; the kept atlas does not.
+KEEP_UV = getattr(S, "KEEP_UV", False)
+if not KEEP_UV:
+    while lo.data.uv_layers:
+        lo.data.uv_layers.remove(lo.data.uv_layers[0])
+    lo.data.uv_layers.new(name="UVMap")
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.002, area_weight=0.0)
+    bpy.ops.object.mode_set(mode="OBJECT")
+else:
+    while len(lo.data.uv_layers) > 1:
+        lo.data.uv_layers.remove(lo.data.uv_layers[-1])
+    lo.data.uv_layers[0].name = "UVMap"
 for p in lo.data.polygons:
     p.use_smooth = True
 
@@ -144,12 +162,18 @@ def low_material(img, geo_socket=None):
 
 
 base = bpy.data.images.new("base", S.TEX, S.TEX, alpha=False)
-low_material(base)
-for o in bpy.data.objects:
-    o.select_set(o in (hi, lo))
-bpy.context.view_layer.objects.active = lo
-bpy.ops.object.bake(type="EMIT", use_selected_to_active=True, cage_extrusion=0.03,
-                    max_ray_distance=0.12, margin=6)
+if KEEP_UV:
+    src_img = base_tex.image.copy()
+    src_img.scale(S.TEX, S.TEX)
+    base.pixels.foreach_set(np.array(src_img.pixels[:], np.float32))
+    print("REPORT kept Meshy UVs + colour texture (no bake)")
+else:
+    low_material(base)
+    for o in bpy.data.objects:
+        o.select_set(o in (hi, lo))
+    bpy.context.view_layer.objects.active = lo
+    bpy.ops.object.bake(type="EMIT", use_selected_to_active=True, cage_extrusion=0.03,
+                        max_ray_distance=0.12, margin=6)
 base.filepath_raw = os.path.join(work, "base.png")
 base.file_format = "PNG"
 base.save()

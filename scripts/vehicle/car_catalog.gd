@@ -69,6 +69,44 @@ const VEHICLES := [
 		"paints": {}, "coat": ["Paint Rotor"], "signature": false,
 		"hood_cam": Vector3(0, 1.05, -0.85), "cam_lift": 0.0, "cam_scale": 0.97, "engine_pitch": 1.3,
 	},
+	# --- Meshy community models (CC0), rebuilt by tools/meshy (specs/<id>.py): fictional names, every
+	# real badge painted out, procedural wheels. Credits: CREDITS.md.
+	{
+		"id": "zenko", "name": "ZENKO R3", "tagline": "Three-door hot hatch on a roof wing. Short, tough, eager.",
+		"model": "res://assets/cars/zenko/zenko.glb", "length": 4.2, "wheels": 4,
+		"hitbox": Vector2(1.18, 2.1),
+		"max_kmh": 292.0, "accel": 10.2, "steer_rate": 2.15, "brake_decel": 15.5,
+		"scrape_crash_kmh": 34.0, "crash_keep": 1.05, "roll": 0.07,
+		"paints": {}, "coat": ["Paint Zenko"], "signature": false, "engine": "i6t",
+		"hood_cam": Vector3(0, 1.32, -0.75), "cam_lift": 0.12, "cam_scale": 0.98, "engine_pitch": 1.15,
+	},
+	{
+		"id": "okari", "name": "OKARI GT", "tagline": "Long-nose fastback with a ducktail. Smooth and fast.",
+		"model": "res://assets/cars/okari/okari.glb", "length": 4.6, "wheels": 4,
+		"hitbox": Vector2(1.18, 2.3),
+		"max_kmh": 312.0, "accel": 9.6, "steer_rate": 1.95, "brake_decel": 16.0,
+		"scrape_crash_kmh": 30.0, "crash_keep": 1.0, "roll": 0.05,
+		"paints": {}, "coat": ["Paint Okari"], "signature": false, "engine": "i6t",
+		"hood_cam": Vector3(0, 1.12, -0.95), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 0.98,
+	},
+	{
+		"id": "halo", "name": "HALO S", "tagline": "Rear-engine coupe. Sharp turn-in, light on its feet.",
+		"model": "res://assets/cars/halo/halo.glb", "length": 4.5, "wheels": 4,
+		"hitbox": Vector2(1.18, 2.25),
+		"max_kmh": 306.0, "accel": 10.0, "steer_rate": 2.1, "brake_decel": 17.0,
+		"scrape_crash_kmh": 28.0, "crash_keep": 0.95, "roll": 0.045,
+		"paints": {}, "coat": ["Paint Halo"], "signature": false, "engine": "rotary",
+		"hood_cam": Vector3(0, 1.1, -0.9), "cam_lift": 0.0, "cam_scale": 0.99, "engine_pitch": 1.2,
+	},
+	{
+		"id": "vesper", "name": "VESPER R", "tagline": "Mid-engine hypercar with a big wing. The fastest thing here.",
+		"model": "res://assets/cars/vesper/vesper.glb", "length": 4.6, "wheels": 4,
+		"hitbox": Vector2(1.18, 2.3),
+		"max_kmh": 330.0, "accel": 10.4, "steer_rate": 1.85, "brake_decel": 17.5,
+		"scrape_crash_kmh": 30.0, "crash_keep": 0.95, "roll": 0.035,
+		"paints": {}, "coat": ["Paint Vesper"], "signature": false, "engine": "v8",
+		"hood_cam": Vector3(0, 1.02, -0.95), "cam_lift": 0.0, "cam_scale": 1.0, "engine_pitch": 1.1,
+	},
 ]
 
 ## Shelved (too easy: it slips between cars). Model, generator and rider stay in the repo;
