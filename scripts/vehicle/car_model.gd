@@ -154,25 +154,34 @@ static func _scan(model: Node3D, xf: Transform3D, half: Vector2, height: float) 
 	if out.head != null and out.tail != null:
 		return out
 	var grid := _grid(tris, half)
-	var y := clampf(height * 0.42, 0.5, 1.4)
 	for kind in ["h", "t"]:
 		if out["head" if kind == "h" else "tail"] != null:
 			continue
+		var w := half.x * (0.26 if kind == "h" else 0.34)
+		var h := 0.06 if kind == "h" else 0.07
+		# Search the usual lamp band for a spot where BOTH sides sit on the body (same height and
+		# offset, so the pair stays symmetric); nothing fits = no strips, never a floating pad.
+		var pair: Array = []
+		for yk in [0.42, 0.36, 0.48, 0.3, 0.55]:
+			var yy := clampf(height * yk, 0.45, 1.4) - (0.05 if kind == "h" else 0.0)
+			for xk in [0.62, 0.55, 0.7, 0.48]:
+				for shrink in [1.0, 0.6, 0.35]:
+					var l := _hug_strip(tris, grid, Vector3(-half.x * xk, yy, 0), w * shrink, h, kind == "h", half)
+					var r := _hug_strip(tris, grid, Vector3(half.x * xk, yy, 0), w * shrink, h, kind == "h", half)
+					if not l.is_empty() and not r.is_empty():
+						pair = [l, r]
+						break
+				if not pair.is_empty():
+					break
+			if not pair.is_empty():
+				break
+		if pair.is_empty():
+			continue
 		var sst := SurfaceTool.new()
 		sst.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var made := 0
-		for side in ["l", "r"]:
-			var sx := -1.0 if side == "l" else 1.0
-			var w := half.x * (0.26 if kind == "h" else 0.34)
-			var h := 0.06 if kind == "h" else 0.07
-			var yy := y - 0.05 if kind == "h" else y
-			var strip := PackedVector3Array()
-			for shrink in [1.0, 0.6, 0.35]:  # narrower strips fit tighter noses
-				strip = _hug_strip(tris, grid, Vector3(sx * half.x * 0.62, yy, 0), w * shrink, h, kind == "h", half)
-				if not strip.is_empty():
-					break
-			if strip.is_empty():
-				continue
+		for si in 2:
+			var strip: PackedVector3Array = pair[si]
+			var side := "l" if si == 0 else "r"
 			var box := AABB(strip[0], Vector3.ZERO)
 			for i in range(0, strip.size(), 3):
 				var n := (strip[i + 1] - strip[i]).cross(strip[i + 2] - strip[i]).normalized()
@@ -188,10 +197,8 @@ static func _scan(model: Node3D, xf: Transform3D, half: Vector2, height: float) 
 						< Vector2(mid.x - box.get_center().x, mid.y - box.get_center().y).length():
 					mid = v
 			out.anchors[kind + side] = mid
-			made += 1
-		if made > 0:
-			out["head" if kind == "h" else "tail"] = sst.commit()
-			out.strips += made
+		out["head" if kind == "h" else "tail"] = sst.commit()
+		out.strips += 2
 	return out
 
 
