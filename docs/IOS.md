@@ -16,12 +16,32 @@ landscape only. Desktop behaviour is unchanged.
   mirrors). Any of it can be raised in Settings. AUTO quality is still on.
 - **Menus**: no QUIT GAME (iOS apps are closed from the app switcher), no keyboard or fullscreen
   rows in Settings, and taller rows for fingers.
-- **Safe area**: the touch pads and buttons stay inside the notch, Dynamic Island and home bar
-  insets (`DisplayServer.get_display_safe_area()`). The existing HUD was laid out for 16:9 and
-  is not moved.
+- **Steering** (Settings → TOUCH CONTROLS → STEERING):
+  - **PADS**: the STEER LEFT / RIGHT pads above.
+  - **TILT**: turn the phone like a wheel. It calibrates to however you hold the phone when the run
+    starts (and again at GO), so you can hold it at any angle. TILT SENSITIVITY (50-200%: full lock
+    at 26° at 100%), TILT DEADZONE (0-8°) and TILT DIRECTION (normal / inverted).
+  - **WHEEL**: put a thumb anywhere on the left side and drag left/right; 170 px of drag is full
+    lock, lifting centres the wheel.
+  - **AUTO-THROTTLE**: the car is always on the gas and the GAS pad goes away; hold BRAKE to slow.
+    TILT + AUTO-THROTTLE is one-thumb play (only BRAKE on screen).
+- **Haptics** (Settings → TOUCH CONTROLS → HAPTICS, on by default): a light tick on every scored
+  gap, a double tap when a combo banks, a long thud on a crash, three heavy beats on BUSTED, a snap
+  and boom when a crate bursts open (`scripts/mobile/haptics.gd`, `Input.vibrate_handheld`).
+- **Safe area**: the touch pads, buttons and the HUD (score, clock, speedo, pursuit panel) stay
+  inside the notch, Dynamic Island and home bar insets (`DisplayServer.get_display_safe_area()`).
+  The 3D view and every full-screen effect (police strobe, wreck flash, top shade) still go edge to
+  edge: those effects are children of the HUD layer, never of the inset HUD root.
+- **Background**: when the app goes to the background (home swipe, call, lock) the settings and
+  profile are saved and a live run opens the pause menu.
+- **Debug** (Settings → DEBUG): PERF OVERLAY (FPS, frame ms, p99, draw calls, triangles, 3D scale,
+  preset) and PERF LOG FILE (one CSV row per second to `user://perf_log.csv`, see Performance).
 
 Try the touch layer on a desktop with `godot --path . -- --touch` (the mouse acts as one finger;
-`--no-touch` hides it on a touchscreen laptop). `tools/probe_touch.gd` checks it end to end.
+`--no-touch` hides it on a touchscreen laptop). Proof args: `--steer=pads|tilt|wheel`,
+`--auto-throttle`, `--fake-tilt=<deg>`, `--safe-inset=l,t,r,b` (fake phone insets in viewport px,
+e.g. `145,0,145,26` for an iPhone 17 Pro Max), `--perf-overlay`, `--perf-log`.
+`tools/probe_touch.gd` and `tools/probe_mobile.gd` check it end to end.
 
 ## 1. Export the Xcode project
 
@@ -112,10 +132,42 @@ Already set in the project: export compliance (`ITSAppUsesNonExemptEncryption = 
 game makes no network requests), a privacy manifest from Godot (`PrivacyInfo.xcprivacy`; SendIt
 collects no data), the 1024 px app icon, landscape only, full screen.
 
+## Performance on a real iPhone
+
+One command builds, installs, runs an autopilot drive with the perf log on, pulls the log back and
+prints a summary (the team ID is read from a file and scrubbed from the output):
+
+```bash
+python3 scripts/mobile/device_run.py --udid <iPhone UDID> --team-file <file with your team id> \
+  --release --seconds 80 --label mine          # add --no-build to rerun the installed build
+python3 scripts/mobile/device_run.py --summarise export/ios/perf/mine_perf_log.csv
+python3 scripts/mobile/device_shot.py --udid <UDID> --out export/ios/shots --at 8,12 -- --autodrive --pursuit=120
+```
+
+Game args reach the phone through `devicectl device process launch <bundle> -- -- <args>`.
+Godot's `user://` on iOS is the app's `Documents` folder, so the log is
+`Documents/perf_log.csv` in the app data container. `device_shot.py` takes real screen captures
+(`devicectl device capture screenshot`), notch area included.
+
+Measured on an iPhone 17 Pro Max (iOS 27), release build, LOW preset, 3D at 75%, autopilot on the
+same seed, 60-80 s per run:
+
+| Build | Mean fps | Worst 1 s | Seconds under 58 fps | p99 frame (median) | Frame pacing | Triangles |
+|---|---|---|---|---|---|---|
+| Before (120 Hz ProMotion, uncapped) | 91.5 | 50.2 | 6 of 60 | 19.5 ms | 120 fps for ~40 s, then 50-60 fps (phone heats) | 862k |
+| Game-side 60 fps cap on the 120 Hz display link | 60.0 | 59.3 | 0 of 25 | 23.2 ms | 98% of frames off the 16.7 ms beat (8 / 25 ms judder) | 662k |
+| **After: vsynced 60 Hz display link + LOD 4 px** | **59.9** | **57.2** | **2 of 64** | **18.0 ms** | **0.4% off-beat** | **667k** |
+
+What changed:
+- `scripts/export_ios.sh` turns off `CADisableMinimumFrameDurationOnPhone` (Godot's template turns
+  it on), so iOS drives the game at an even 60 Hz. 120 Hz is not cheap on this game: it only
+  holds for ~40 s before the phone throttles. `IOS_PROMOTION=1` keeps 120 Hz for experiments.
+- `rendering/mesh_lod/lod_change/threshold_pixels.mobile=4.0`: the Meshy traffic switches to its
+  lower LODs sooner (-23% triangles, no visible change at phone size).
+- Draw calls stay ~1,750 per frame; the CPU side is not the limit (render CPU ~0.7 ms).
+
 ## Known gaps
 
-- Real-device frame rate is not measured yet. Target: 60 fps on a recent iPhone, 30 fps floor.
-  If it's slow, lower Settings → DRAW DISTANCE or the 3D scale
-  (`rendering/scaling_3d/scale.mobile` in `project.godot`).
-- No tilt steering yet; the pads are the only touch steering.
+- Tilt direction is unit-tested for both gravity sign conventions but not yet felt on a phone:
+  if it steers the wrong way, Settings → TILT DIRECTION → INVERTED, and tell us.
 - The HUD and menus are sized for a 1920×1080 canvas; on a phone they are readable but small.

@@ -121,6 +121,15 @@ func _ready() -> void:
 	_option("GLOW", Settings.LEVELS, func(): return settings.get_value("glow"), func(i): _set_gfx("glow", i))
 	_option("DRAW DISTANCE", Settings.LEVELS, func(): return settings.get_value("draw"), func(i): _set_gfx("draw", i))
 	_option("WEATHER", Weather.LABELS, func(): return settings.get_value("weather"), func(i): settings.set_value("weather", i))
+	_section("GAME FEEL")
+	_option("SPEED EFFECTS", FxConfig.LEVEL_NAMES, func(): return settings.get_value("fx_speed"),
+		func(i): settings.set_value("fx_speed", i))
+	_option("PARTICLES", FxConfig.LEVEL_NAMES, func(): return settings.get_value("fx_particles"),
+		func(i): settings.set_value("fx_particles", i))
+	for row in [["CAMERA SHAKE", "fx_shake"], ["SLOW-MO ON BIG MISSES", "fx_slowmo"], ["SCREEN FLASHES", "fx_flash"]]:
+		var k: String = row[1]
+		_option(row[0], ["OFF", "ON"], func(): return 1 if settings.get_value(k) else 0,
+			func(i): settings.set_value(k, i == 1))
 	_section("DISPLAY & CAMERA")
 	if not mobile:
 		_option("FULLSCREEN", ["OFF", "ON"], func(): return 1 if settings.get_value("fullscreen") else 0,
@@ -132,6 +141,23 @@ func _ready() -> void:
 	_option("MIRROR SIZE", MirrorConfig.SIZE_NAMES, func(): return settings.get_value("mirror_size"), func(i): settings.set_value("mirror_size", i))
 	_option("REPLAY", ["OFF", "ON"], func(): return 1 if settings.get_value("replay") else 0,
 		func(i): settings.set_value("replay", i == 1))
+	if _touch:  # phones / --touch: steering, one-thumb play, haptics (scripts/mobile)
+		_section("TOUCH CONTROLS")
+		_option("STEERING", SteerInput.MODE_NAMES, func(): return settings.get_value("steer_mode"),
+			func(i): settings.set_value("steer_mode", i))
+		_slider("TILT SENSITIVITY", "tilt_sens", 0.5, 2.0, 0.05, func(v): return "%d%%" % roundi(v * 100.0))
+		_slider("TILT DEADZONE", "tilt_dead", 0.0, 8.0, 0.5, func(v): return "%.1f°" % v)
+		_option("TILT DIRECTION", ["NORMAL", "INVERTED"], func(): return 1 if settings.get_value("tilt_invert") else 0,
+			func(i): settings.set_value("tilt_invert", i == 1))
+		_option("AUTO-THROTTLE", ["OFF", "ON"], func(): return 1 if settings.get_value("auto_throttle") else 0,
+			func(i): settings.set_value("auto_throttle", i == 1))
+		_option("HAPTICS", ["OFF", "ON"], func(): return 1 if settings.get_value("haptics") else 0,
+			func(i): settings.set_value("haptics", i == 1))
+	_section("DEBUG")
+	_option("PERF OVERLAY", ["OFF", "ON"], func(): return 1 if settings.get_value("perf_overlay") else 0,
+		func(i): settings.set_value("perf_overlay", i == 1))
+	_option("PERF LOG FILE", ["OFF", "ON"], func(): return 1 if settings.get_value("perf_log") else 0,
+		func(i): settings.set_value("perf_log", i == 1))
 	if not mobile:
 		_section("KEYBOARD")
 		for a in Settings.REBINDABLE:

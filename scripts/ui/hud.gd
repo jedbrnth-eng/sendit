@@ -55,6 +55,8 @@ var _had_countdown := false
 var _t := 0.0
 var _top_shift := 0.0
 var _top_base := {}          # Control -> [offset_top, offset_bottom] before any shift
+var _meter_glow := 0.0       # heat bar flash after a gap, decays
+var _mult_shake := 0.0       # seconds of multiplier shake after a heat tier-up
 
 
 func _ready() -> void:
@@ -63,7 +65,8 @@ func _ready() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_root)
+	# Full-screen effects (wreck edge flash, top shade) are children of the layer, not of _root:
+	# on phones _root is inset to the safe area (MobileSafeArea) and these must stay edge to edge.
 
 	var edge := ColorRect.new()
 	edge.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -73,7 +76,7 @@ func _ready() -> void:
 	_edge = ShaderMaterial.new()
 	_edge.shader = sh
 	edge.material = _edge
-	_root.add_child(edge)
+	add_child(edge)
 
 	# Top band gradient so white text reads over bright skyline.
 	var shade := TextureRect.new()
@@ -88,7 +91,8 @@ func _ready() -> void:
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_place(shade, Control.PRESET_TOP_WIDE, 0, 0, 0, 240)
 	shade.offset_right = 0
-	_root.add_child(shade)
+	add_child(shade)
+	add_child(_root)
 
 	# Top-left: banked.
 	_bank_cap = _label(_root, _body_font, 22, Color(1, 1, 1, 0.65))
@@ -248,6 +252,11 @@ func _process(delta: float) -> void:
 		# Last second of the window: bar flickers so you know the bank is coming.
 		if left < 0.33:
 			_heat.color.a = 0.55 + 0.45 * absf(sin(_t * 18.0))
+		_meter_glow = maxf(0.0, _meter_glow - delta * 3.0)
+		_heat.color = _heat.color.lerp(Color.WHITE, _meter_glow * 0.7)
+		_heat_bg.color = Color(hc, 0.14 + 0.3 * _meter_glow)
+		_mult_shake = maxf(0.0, _mult_shake - delta)
+		_mult.rotation = sin(_t * 70.0) * 0.08 * (_mult_shake / 0.35) if _mult_shake > 0.0 else 0.0
 	_update_clock()
 	_edge_amount = maxf(0.0, _edge_amount - delta * 1.4)
 	_edge.set_shader_parameter("amount", _edge_amount)
@@ -329,16 +338,46 @@ func _punch(c: Control, amount: float) -> void:
 
 func _on_gap(points: int, mult: float, clearance: float, split: bool) -> void:
 	var sub := "+" + _fmt(points)
-	if split:
-		_popup("SPLIT!", sub, CYAN, 84)
-	elif clearance < 0.35:
-		_popup("INSANE!", sub, ACCENT, 92)
-	elif clearance < 1.0:
-		_popup("CLOSE", sub, GOLD, 72)
-	else:
-		_popup("GAP", sub, Color.WHITE, 56)
+	var co := FxConfig.gap_callout(clearance, split)  # call-out text shared with the FX pop-ups
+	var tag := String(co[0])
+	match String(co[1]):
+		"cyan":
+			_popup(tag, sub, CYAN, 76)
+		"pink":
+			_popup(tag, sub, ACCENT, 92)
+		"gold":
+			_popup(tag, sub, GOLD, 72)
+		_:
+			_popup(tag, sub, Color.WHITE, 56)
 	_punch(_mult, 1.6)
 	_punch(_combo, 1.15)
+	_meter_hit(mult)
+
+
+## Combo meter: the heat bar swells and flashes on every gap; crossing a heat tier (x2, x3, x5)
+## flashes the multiplier white and shakes it.
+func _meter_hit(applied: float) -> void:
+	_heat_bg.pivot_offset = Vector2(230, 5)
+	_heat_bg.scale = Vector2(1.06, 2.6)
+	create_tween().tween_property(_heat_bg, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_meter_glow = 1.0
+	if tier_of(scorer.multiplier) > tier_of(applied):
+		_mult.add_theme_color_override("font_color", Color.WHITE)
+		create_tween().tween_method(func(c: Color): _mult.add_theme_color_override("font_color", c),
+			Color.WHITE, heat_color(scorer.multiplier), 0.5)
+		_punch(_mult, 2.2)
+		_mult_shake = 0.35
+
+
+## Heat tier of a multiplier (0 below x2, then x2, x3, x5): tier-ups get the bigger hit.
+static func tier_of(mult: float) -> int:
+	if mult >= 5.0:
+		return 3
+	if mult >= 3.0:
+		return 2
+	if mult >= 2.0:
+		return 1
+	return 0
 
 
 func _on_banked(points: int, n: int) -> void:

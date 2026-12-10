@@ -38,8 +38,7 @@ func _ready() -> void:
 	_logo.font_size = 230
 	_place(_logo, Control.PRESET_TOP_LEFT, 110, 170, 1300, 320)
 	root.add_child(_logo)
-	_logo.modulate.a = 0.0
-	create_tween().tween_property(_logo, "modulate:a", 1.0, 0.5)
+	_logo.modulate.a = 0.0  # the entrance (_enter) fades and slides it in
 
 	var blurb := _label(root, semi, 28, Color(1, 1, 1, 0.8))
 	blurb.text = "Three minutes of night highway. Thread traffic at speed,\nchain the gaps, and bank the combo before you wreck."
@@ -109,6 +108,32 @@ func _ready() -> void:
 	var credit := _label(root, semi, 16, Color(1, 1, 1, 0.55))
 	credit.text = "   \u00b7   ".join(AppInfo.attribution_lines()) + "   \u00b7   More in CREDITS.md"
 	_place(credit, Control.PRESET_BOTTOM_LEFT, 152, -44, 1600, 24)
+	_enter.call_deferred(root)
+
+
+## Game feel: the title builds itself in. Left column slides in from the left, the progress column
+## from the right, staggered top to bottom; the logo lands with a skewed overshoot. Visual only.
+func _enter(root: Control) -> void:
+	var items: Array[Control] = []
+	for c in root.get_children():
+		if c is Control and not (c is TextureRect):
+			items.append(c)
+	items.sort_custom(func(a: Control, b: Control): return a.global_position.y < b.global_position.y)
+	for i in items.size():
+		var c := items[i]
+		var from_right := c.global_position.x > root.size.x * 0.5
+		var target := c.position
+		var keep_a := c.modulate.a if c != _logo else 1.0
+		c.modulate.a = 0.0
+		c.position = target + Vector2(90.0 if from_right else -90.0, 0)
+		var tw := c.create_tween().set_parallel()
+		var delay := 0.12 + i * 0.035 + (0.1 if from_right else 0.0)
+		tw.tween_property(c, "position", target, 0.55).set_delay(delay).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		tw.tween_property(c, "modulate:a", keep_a, 0.3).set_delay(delay)
+	_logo.pivot_offset = Vector2(0, _logo.size.y * 0.5)
+	_logo.scale = Vector2(1.25, 1.0)
+	_logo.create_tween().tween_property(_logo, "scale", Vector2.ONE, 0.6).set_delay(0.12) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## Right column: level, XP bar, credits, the next unlock teaser and this session's three run goals.
