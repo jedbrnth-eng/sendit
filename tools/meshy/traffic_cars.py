@@ -114,6 +114,10 @@ CARS = {
     "fire_ember": {"slot": "t3_35", "desc": "Red pumper fire engine", "length": 10.2, "tris": 32000, "wheel_r": 0.52, "width_scale": 0.93},
     "fire_fallon": {"slot": "t3_38", "desc": "Red rescue fire truck", "length": 9.0, "tris": 32000, "wheel_r": 0.52, "width_scale": 0.93},
     "fire_garrow": {"slot": "t3_39", "desc": "Red and cream fire engine", "length": 10.0, "tris": 32000, "wheel_r": 0.52, "width_scale": 0.86, "height_scale": 0.9},
+    "fire_hadley": {"slot": "t3_89", "desc": "Red crew-cab brush fire truck", "length": 7.6, "tris": 30000, "wheel_r": 0.5, "width_scale": 0.88},
+    "ambulance_ivo": {"slot": "t3_110", "desc": "White and red box ambulance", "length": 6.8, "tris": 28000, "wheel_r": 0.42, "width_scale": 0.86, "drop": "livery decimates into red smears with half-legible lettering on every side"},
+    "fire_islay": {"slot": "t3_93", "desc": "Red rescue pumper", "length": 9.4, "tris": 32000, "wheel_r": 0.52, "drop": "white smears across the body sides and roof"},
+    "fire_jura": {"slot": "t3_52", "desc": "Blue and white fire engine", "length": 10.0, "tris": 32000, "wheel_r": 0.52, "width_scale": 0.85},
 }
 
 

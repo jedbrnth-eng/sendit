@@ -98,6 +98,8 @@ const MODELS := [
 	[M + "fire_ember.glb", 10.20, 2.50, 1, 0.90, -1, false],   # Red pumper fire engine
 	[M + "fire_fallon.glb", 9.00, 2.50, 1, 0.90, -1, false],   # Red rescue fire truck
 	[M + "fire_garrow.glb", 10.00, 2.50, 1, 0.90, -1, false],   # Red and cream fire engine
+	[M + "fire_hadley.glb", 7.60, 2.50, 1, 0.90, -1, false],   # Red crew-cab brush fire truck
+	[M + "fire_jura.glb", 10.00, 2.50, 1, 0.90, -1, false],   # Blue and white fire engine
 	# --- Meshy community cars (end) ---
 ]
 # Fictional paint pool: mostly the greys/whites/darks real traffic is, plus a few loud ones.
