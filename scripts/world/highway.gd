@@ -5,6 +5,8 @@
 class_name Highway extends Node3D
 ## Streams 100 m road chunks around the player: asphalt, lane paint, median barrier,
 ## guard rails, sodium street lamps, and a procedural lit skyline (TowerKit). Deterministic per chunk index.
+## Weather (scripts/world/weather.gd) tints the road, lamps and skyline; WorldScenery (a child)
+## adds the set pieces, and tunnel / bridge chunks use their own baked furniture set.
 
 const ASPHALT_DIR := "res://assets/textures/asphalt/Asphalt025B_2K-JPG_"
 const BARRIER_SCENE := "res://assets/road/concrete_road_barrier/concrete_road_barrier_2k.gltf"
@@ -24,6 +26,12 @@ const THROUGH := ["CITY CENTRE", "AIRPORT", "HARBOUR", "RING ROAD"]
 
 ## Settings: share of RoadSpec.VIEW_AHEAD to build (graphics draw distance).
 static var draw_scale := 1.0
+## Weather: share of the draw distance worth building (fog hides the far chunks anyway).
+static var weather_draw := 1.0
+## SSR on (HIGH shadows): the analytic lamp streaks on the wet road step back so the
+## screen-space reflections of the real lamp heads don't double them.
+static var ssr_on := false
+static var _live: Highway
 
 var chunks := {}  # index -> Node3D
 var _asphalt_mat: ShaderMaterial
@@ -49,6 +57,14 @@ var _sign_lamp_mat: StandardMaterial3D
 var _sign_font: Font
 var _stud_mesh: Mesh
 var _stud_mats := {}  # name -> StandardMaterial3D
+var _lamp_col := SODIUM
+var _streaks := 0.6
+var _tunnel_wall_mat: StandardMaterial3D
+var _tunnel_tile_mat: StandardMaterial3D
+var _tunnel_light_mat: StandardMaterial3D
+var _water_mat: ShaderMaterial
+var _deck_mat: StandardMaterial3D
+var scenery: WorldScenery
 
 
 func _ready() -> void:
@@ -59,6 +75,18 @@ func _ready() -> void:
 	_asphalt_mat.set_shader_parameter("rough_tex", load(ASPHALT_DIR + "Roughness.jpg"))
 	_asphalt_mat.set_shader_parameter("lane0", RoadSpec.MEDIAN_HALF + RoadSpec.INNER_SHOULDER)
 	_asphalt_mat.set_shader_parameter("lane_w", RoadSpec.LANE_W)
+	var look: Dictionary = Weather.LOOK.get(Weather.current, Weather.LOOK["clear"])
+	_lamp_col = look.lamp
+	_streaks = look.streaks
+	weather_draw = look.draw
+	_asphalt_mat.set_shader_parameter("wetness", look.wet)
+	_asphalt_mat.set_shader_parameter("rain", look.rain)
+	_asphalt_mat.set_shader_parameter("lamp_color", _lamp_col)
+	_asphalt_mat.set_shader_parameter("lamp_x", ARM_REACH)
+	_asphalt_mat.set_shader_parameter("lamp_h", POLE_H - 0.1)
+	_asphalt_mat.set_shader_parameter("lamp_pitch", LAMP_SPACING)
+	_live = self
+	set_ssr(ssr_on)
 
 	_paint_mat = StandardMaterial3D.new()
 	_paint_mat.albedo_color = Color(0.92, 0.92, 0.88)
@@ -77,18 +105,42 @@ func _ready() -> void:
 
 	_skyline_mat = ShaderMaterial.new()
 	_skyline_mat.shader = load("res://scripts/world/city/tower_facade.gdshader")
+	_skyline_mat.set_shader_parameter("haze_low", look.city_haze_low)
+	_skyline_mat.set_shader_parameter("haze_high", look.city_haze_high)
+	_skyline_mat.set_shader_parameter("window_energy", look.windows)
+	_skyline_mat.set_shader_parameter("haze_density", 0.0024 * maxf(1.0, float(look.fog_density) * 0.6))
+	_ground_mat.set_shader_parameter("haze_color", look.city_haze_low)
+	var fade: Vector2 = look.get("fade", Vector2(380.0, 560.0))
+	_skyline_mat.set_shader_parameter("haze_max", look.get("haze_max", 0.8))
+	_skyline_mat.set_shader_parameter("emit_keep", look.get("emit_keep", 0.2))
+	_skyline_mat.set_shader_parameter("high_thin", look.get("high_thin", 0.6))
+	_skyline_mat.set_shader_parameter("fade_start", fade.x)
+	_skyline_mat.set_shader_parameter("fade_end", fade.y)
+	_ground_mat.set_shader_parameter("haze_max", maxf(0.85, float(look.get("haze_max", 0.85))))
+	_ground_mat.set_shader_parameter("haze_density", 0.0028 * maxf(1.0, float(look.fog_density) * 0.6))
 
 	_barrier = load(BARRIER_SCENE)
 	_barrier_len = _measure_length(_barrier, 4.0)
 	_build_lamp_parts()
 	_build_furniture_parts()
+	_build_set_piece_parts()
 	_bake_shared()
+	scenery = WorldScenery.new()
+	scenery.name = "Scenery"
+	add_child(scenery)
+
+
+## Analytic wet-road lamp streaks: full without SSR, a light touch on top of it.
+static func set_ssr(on: bool) -> void:
+	ssr_on = on
+	if _live and is_instance_valid(_live) and _live._asphalt_mat:
+		_live._asphalt_mat.set_shader_parameter("streaks", _live._streaks * (0.45 if on else 1.0))
 
 
 ## Chunk index range [x, y] to keep alive. Chunk i spans z in [-(i+1)*L, -i*L].
 static func chunk_range(player_z: float) -> Vector2i:
 	return Vector2i(int(floor(-(player_z + RoadSpec.VIEW_BEHIND) / RoadSpec.CHUNK_LEN)),
-		int(floor(-(player_z - RoadSpec.VIEW_AHEAD * draw_scale) / RoadSpec.CHUNK_LEN)))
+		int(floor(-(player_z - RoadSpec.VIEW_AHEAD * draw_scale * weather_draw) / RoadSpec.CHUNK_LEN)))
 
 
 func update_stream(player_z: float) -> void:
@@ -104,6 +156,8 @@ func update_stream(player_z: float) -> void:
 		if i < first or i > last:
 			chunks[i].queue_free()
 			chunks.erase(i)
+	if scenery:
+		scenery.update_stream(player_z)
 
 
 func _build_chunk(index: int) -> Node3D:
@@ -119,13 +173,16 @@ func _build_chunk(index: int) -> Node3D:
 
 	# Road, ground, paint, median, rails, lamps and cat's eyes are identical in every chunk: one
 	# baked set of shared meshes (a few draws per chunk instead of ~170 nodes built per chunk).
+	var zone := WorldScenery.zone_for(index)
+	var variant: String = zone if zone in ["tunnel", "bridge"] else "std"
 	if bake:
-		_add_shared(c)
+		_add_shared(c, variant)
 	else:
-		_add_furniture(c, L, W)  # A/B path (--no-bake): main's ~170 nodes per chunk
-	if is_gantry_chunk(index):
+		_add_furniture(c, L, W, variant)  # A/B path (--no-bake): main's ~170 nodes per chunk
+	if is_gantry_chunk(index) and variant == "std":
 		_add_gantry(c, index, W)
-	_add_skyline(c, rng, L, W)
+	if variant != "tunnel":
+		_add_skyline(c, rng, L, W, 2 if variant == "bridge" else 0)
 	return c
 
 
@@ -138,6 +195,9 @@ var _shared_meshes: Array = []      # [ArrayMesh, cast_shadow setting]
 var _shared_multi: Array = []       # [MultiMesh, Material, cast_shadow setting]
 var _shared_lights: Array[Node3D] = []
 var _shared_instances: Array = []   # [Mesh, Transform3D, cast_shadow]: big meshes kept as instances
+## Every baked set: "std" (the arrays above), "tunnel" (no lamps; walls, ceiling, tunnel lights)
+## and "bridge" (no ground; deck, girders, piers, river).
+var _sets := {}
 ## Meshes with more triangles than this are never merged: an imported model (the 61k-triangle
 ## median barrier) keeps its automatic LODs and per-instance culling only as its own instance.
 ## Merging the barriers made each chunk a 4M-triangle mesh drawn at full detail at any distance
@@ -148,10 +208,21 @@ static var bake := true
 
 
 func _bake_shared() -> void:
+	for variant in ["tunnel", "bridge", "std"]:  # std last: it stays in the _shared_* arrays
+		_shared_meshes = []
+		_shared_multi = []
+		_shared_lights = []
+		_shared_instances = []
+		_bake_set(variant)
+		_sets[variant] = {"meshes": _shared_meshes, "multi": _shared_multi, "lights": _shared_lights,
+			"instances": _shared_instances}
+
+
+func _bake_set(variant: String) -> void:
 	var L := RoadSpec.CHUNK_LEN
 	var W := RoadSpec.outer_edge()
 	var t := Node3D.new()
-	_add_furniture(t, L, W)
+	_add_furniture(t, L, W, variant)
 	var groups := {}   # [cast_shadow, material] -> SurfaceTool
 	var cones := {}    # [mesh, material] -> Array[Transform3D]  (shader reads local VERTEX)
 	_collect(t, Transform3D.IDENTITY, groups, cones)
@@ -176,25 +247,32 @@ func _bake_shared() -> void:
 
 
 ## Road, ground, paint, median, rails, lamps and cat's eyes: the furniture every chunk has.
-func _add_furniture(t: Node3D, L: float, W: float) -> void:
+## Tunnel chunks swap the lamps for the tunnel shell, bridge chunks the ground for the deck.
+func _add_furniture(t: Node3D, L: float, W: float, variant := "std") -> void:
 	var road := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(W * 2.0, L)
 	road.mesh = pm
 	road.material_override = _asphalt_mat
 	t.add_child(road)
-	for side in [-1, 1]:
-		var g := MeshInstance3D.new()
-		var gm := PlaneMesh.new()
-		gm.size = Vector2(900, L)
-		g.mesh = gm
-		g.position = Vector3(side * (W + 450.0), -0.05, 0)
-		g.material_override = _ground_mat
-		t.add_child(g)
+	if variant != "bridge":
+		for side in [-1, 1]:
+			var g := MeshInstance3D.new()
+			var gm := PlaneMesh.new()
+			gm.size = Vector2(900, L)
+			g.mesh = gm
+			g.position = Vector3(side * (W + 450.0), -0.05, 0)
+			g.material_override = _ground_mat
+			t.add_child(g)
 	_add_paint(t, L)
 	_add_median(t, L)
 	_add_rails(t, L, W)
-	_add_lamps(t, 0, L, W)
+	if variant == "tunnel":
+		_add_tunnel_shell(t, L, W)
+	else:
+		_add_lamps(t, 0, L, W)
+	if variant == "bridge":
+		_add_bridge_deck(t, L, W)
 	_add_studs(t, L, W)
 
 func _collect(n: Node, xf: Transform3D, groups: Dictionary, cones: Dictionary) -> void:
@@ -249,33 +327,44 @@ static func _tris(m: Mesh) -> int:
 	return n
 
 
-func _add_shared(c: Node3D) -> void:
-	for e in _shared_instances:
+func _add_shared(c: Node3D, variant := "std") -> void:
+	var set_: Dictionary = _sets.get(variant, _sets.get("std", {}))
+	for e in set_.get("instances", _shared_instances):
 		var bi := MeshInstance3D.new()
 		bi.mesh = e[0]
 		bi.transform = e[1]
 		bi.cast_shadow = e[2]
 		bi.material_override = e[3]
 		c.add_child(bi)
-	for e in _shared_meshes:
+	for e in set_.get("meshes", _shared_meshes):
 		var mi := MeshInstance3D.new()
 		mi.mesh = e[0]
 		mi.cast_shadow = e[1]
 		c.add_child(mi)
-	for e in _shared_multi:
+	for e in set_.get("multi", _shared_multi):
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = e[0]
 		mmi.material_override = e[1]
 		mmi.cast_shadow = e[2]
 		c.add_child(mmi)
-	for l in _shared_lights:
+	for l in set_.get("lights", _shared_lights):
 		c.add_child(l.duplicate())
 
 
 func _exit_tree() -> void:
+	var freed := {}
+	for set_ in _sets.values():
+		for l in set_.lights:
+			if not freed.has(l):
+				freed[l] = true
+				l.free()
 	for l in _shared_lights:
-		l.free()
+		if not freed.has(l):
+			l.free()
 	_shared_lights.clear()
+	_sets.clear()
+	if _live == self:
+		_live = null
 	# Drop the shared mesh refs now: imported meshes held past tree exit leaked an RID at quit.
 	_shared_instances.clear()
 	_shared_meshes.clear()
@@ -347,7 +436,7 @@ func _build_lamp_parts() -> void:
 	_lens_mat = StandardMaterial3D.new()
 	_lens_mat.albedo_color = Color.BLACK
 	_lens_mat.emission_enabled = true
-	_lens_mat.emission = SODIUM.lightened(0.35)
+	_lens_mat.emission = _lamp_col.lightened(0.35)
 	_lens_mat.emission_energy_multiplier = 40.0
 	var pole := CylinderMesh.new()
 	pole.top_radius = 0.09
@@ -376,7 +465,8 @@ func _build_lamp_parts() -> void:
 	_cone_mesh = cone
 	_cone_mat = ShaderMaterial.new()
 	_cone_mat.shader = load("res://scripts/world/light_cone.gdshader")
-	_cone_mat.set_shader_parameter("color", SODIUM)
+	_cone_mat.set_shader_parameter("color", _lamp_col)
+	_cone_mat.set_shader_parameter("intensity", 0.1 * float(Weather.get_look("cone")))
 	_cone_mat.set_shader_parameter("height", cone.height)
 
 
@@ -405,7 +495,7 @@ func _add_lamps(c: Node3D, _index: int, L: float, _W: float) -> void:
 			_part(c, _lens_mesh, _lens_mat, Vector3(hx, POLE_H - 0.1, z), 0.0, false)
 			_part(c, _cone_mesh, _cone_mat, Vector3(hx, (POLE_H - 0.6) * 0.5, z), 0.0, false)
 			var light := SpotLight3D.new()
-			light.light_color = SODIUM
+			light.light_color = _lamp_col
 			light.light_energy = 16.0
 			light.spot_range = 19.0
 			light.spot_angle = 58.0
@@ -420,6 +510,112 @@ func _add_lamps(c: Node3D, _index: int, L: float, _W: float) -> void:
 			light.position = Vector3(hx, POLE_H - 0.2, z)
 			light.rotation.x = -PI * 0.5
 			c.add_child(light)
+
+
+## Materials for the tunnel shell and the bridge deck (baked into their own furniture sets).
+func _build_set_piece_parts() -> void:
+	var d := "res://assets/textures/concrete/Concrete042A_2K-JPG_"
+	_tunnel_wall_mat = StandardMaterial3D.new()
+	_tunnel_wall_mat.albedo_texture = load(d + "Color.jpg")
+	_tunnel_wall_mat.albedo_color = Color(0.42, 0.42, 0.42)
+	_tunnel_wall_mat.normal_enabled = true
+	_tunnel_wall_mat.normal_texture = load(d + "NormalGL.jpg")
+	_tunnel_wall_mat.roughness = 0.85
+	_tunnel_wall_mat.uv1_triplanar = true
+	_tunnel_wall_mat.uv1_world_triplanar = true
+	_tunnel_wall_mat.uv1_scale = Vector3(0.3, 0.3, 0.3)
+	_deck_mat = _tunnel_wall_mat.duplicate()
+	_deck_mat.albedo_color = Color(0.5, 0.5, 0.48)
+	_tunnel_tile_mat = StandardMaterial3D.new()  # glazed wall tiles: catch the lights as streaks
+	_tunnel_tile_mat.albedo_color = Color(0.62, 0.6, 0.55)
+	_tunnel_tile_mat.roughness = 0.18
+	_tunnel_tile_mat.metallic = 0.0
+	_tunnel_light_mat = StandardMaterial3D.new()
+	_tunnel_light_mat.albedo_color = Color.BLACK
+	_tunnel_light_mat.emission_enabled = true
+	_tunnel_light_mat.emission = _lamp_col.lightened(0.25)
+	_tunnel_light_mat.emission_energy_multiplier = 12.0
+	_water_mat = ShaderMaterial.new()
+	_water_mat.shader = load("res://scripts/world/water.gdshader")
+
+
+func _shell_box(t: Node3D, size: Vector3, pos: Vector3, mat: Material, shadows := true) -> void:
+	var m := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = size
+	m.mesh = b
+	m.material_override = mat
+	m.position = pos
+	if not shadows:
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	t.add_child(m)
+
+
+## Tunnel shell: concrete walls with glazed tiles to 3 m, a dark ceiling, fixtures every 4 m over
+## each carriageway (the strobe at speed), wall lamps, jet fans, green exit signs, four lights.
+func _add_tunnel_shell(t: Node3D, L: float, W: float) -> void:
+	var H := WorldScenery.TUNNEL_H
+	for s in [-1.0, 1.0]:
+		_shell_box(t, Vector3(0.6, H, L), Vector3(s * (W + 0.9), H * 0.5, 0), _tunnel_wall_mat)
+		_shell_box(t, Vector3(0.08, 2.8, L), Vector3(s * (W + 0.58), 1.7, 0), _tunnel_tile_mat, false)
+		_shell_box(t, Vector3(0.1, 0.25, L), Vector3(s * (W + 0.57), 0.2, 0), _metal_mat, false)
+		var lx: float = s * (RoadSpec.lane_x(1) + RoadSpec.lane_x(2)) * 0.5
+		var z := -L * 0.5 + 2.0
+		while z < L * 0.5:
+			_shell_box(t, Vector3(0.45, 0.1, 1.5), Vector3(lx, H - 0.08, z), _tunnel_light_mat, false)
+			z += 4.0
+		z = -L * 0.5 + 4.0
+		while z < L * 0.5:
+			_shell_box(t, Vector3(0.12, 0.3, 0.9), Vector3(s * (W + 0.55), 5.0, z), _tunnel_light_mat, false)
+			z += 8.0
+		_shell_box(t, Vector3(0.1, 0.45, 0.9), Vector3(s * (W + 0.55), 2.6, -L * 0.25), _stud_mats.get("white", _lens_mat), false)
+		for fz in [-L * 0.25, L * 0.25]:
+			var fan := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.55
+			cm.bottom_radius = 0.55
+			cm.height = 3.2
+			cm.radial_segments = 12
+			cm.rings = 1
+			fan.mesh = cm
+			fan.material_override = _metal_mat
+			fan.position = Vector3(s * 4.0, H - 0.9, fz)
+			fan.rotation.x = PI * 0.5
+			t.add_child(fan)
+		for lz in [-L * 0.25, L * 0.25]:
+			var l := OmniLight3D.new()
+			l.light_color = _lamp_col
+			l.light_energy = 5.5
+			l.omni_range = 19.0
+			l.omni_attenuation = 1.1
+			l.shadow_enabled = false
+			l.light_volumetric_fog_energy = 0.3
+			l.distance_fade_enabled = true
+			l.distance_fade_begin = 260.0
+			l.distance_fade_length = 60.0
+			l.position = Vector3(lx, H - 0.7, lz)
+			t.add_child(l)
+	_shell_box(t, Vector3((W + 1.2) * 2.0, 0.6, L), Vector3(0, H + 0.3, 0), _tunnel_wall_mat)
+
+
+## Bridge deck: concrete slab and fascia girders with a lit edge line, parapets beyond the rails,
+## one pier pair per chunk down to the river.
+func _add_bridge_deck(t: Node3D, L: float, W: float) -> void:
+	var water_y := -16.0
+	_shell_box(t, Vector3(W * 2.0 + 1.6, 1.6, L), Vector3(0, -0.85, 0), _deck_mat)
+	for s in [-1.0, 1.0]:
+		_shell_box(t, Vector3(0.5, 2.4, L), Vector3(s * (W + 0.55), -0.6, 0), _deck_mat)
+		_shell_box(t, Vector3(0.35, 1.05, L), Vector3(s * (W + 0.45), 0.52, 0), _deck_mat)
+		_shell_box(t, Vector3(0.1, 0.1, L), Vector3(s * (W + 0.85), -1.7, 0), _tunnel_light_mat, false)
+		_shell_box(t, Vector3(3.2, -water_y - 1.6, 3.2), Vector3(s * W * 0.45, (water_y - 1.6) * 0.5, 0), _deck_mat)
+	var w := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(1900.0, L)
+	w.mesh = pm
+	w.material_override = _water_mat
+	w.position = Vector3(0, water_y, 0)
+	w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	t.add_child(w)
 
 
 ## True for chunks that carry an overhead sign gantry (every GANTRY_EVERY chunks).
@@ -580,16 +776,19 @@ func _add_gantry(c: Node3D, index: int, W: float) -> void:
 ## steps up into the HDRI skyline instead of standing in front of it.
 const CITY_ROWS := [
 	[25.0, 70.0, 26.0, Vector2i(0, 1)],
-	[70.0, 120.0, 48.0, Vector2i(0, 1)],
-	[120.0, 280.0, 170.0, Vector2i(1, 1)],
-	[300.0, 520.0, 240.0, Vector2i(0, 1)],
+	[70.0, 120.0, 48.0, Vector2i(1, 1)],
+	[120.0, 280.0, 170.0, Vector2i(1, 2)],
+	[300.0, 520.0, 240.0, Vector2i(1, 2)],
 ]
 
 
-func _add_skyline(c: Node3D, rng: RandomNumberGenerator, L: float, W: float) -> void:
+func _add_skyline(c: Node3D, rng: RandomNumberGenerator, L: float, W: float, from_row := 0) -> void:
 	var kit := TowerKit.new()
 	for side in [-1, 1]:
-		for row: Array in CITY_ROWS:
+		for ri in CITY_ROWS.size():
+			var row: Array = CITY_ROWS[ri]
+			if ri < from_row:
+				continue
 			var cr: Vector2i = row[3]
 			var count := rng.randi_range(cr.x, cr.y)
 			for k in count:

@@ -26,6 +26,7 @@ const DEFAULTS := {
 	"auto_quality": true, # AUTO: step quality down when frames run slow (QualityGovernor)
 	"mirror_size": 1,    # 0 small, 1 medium, 2 large
 	"replay": true,      # end-of-round highlight replay (scripts/replay)
+	"weather": 0,        # Weather.LABELS: 0 AUTO (random per run), 1.. a fixed variant
 }
 const DRAW_SCALE := [0.55, 0.8, 1.0]
 
@@ -77,6 +78,8 @@ static func clamp_value(key: String, v):
 			return MirrorConfig.clamp_mode(v)
 		"mirror_size":
 			return MirrorConfig.clamp_size(v)
+		"weather":
+			return clampi(int(v), 0, Weather.LABELS.size() - 1)
 	return v
 
 

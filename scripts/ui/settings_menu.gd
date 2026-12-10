@@ -120,6 +120,7 @@ func _ready() -> void:
 	_option("SHADOWS", Settings.LEVELS, func(): return settings.get_value("shadows"), func(i): _set_gfx("shadows", i))
 	_option("GLOW", Settings.LEVELS, func(): return settings.get_value("glow"), func(i): _set_gfx("glow", i))
 	_option("DRAW DISTANCE", Settings.LEVELS, func(): return settings.get_value("draw"), func(i): _set_gfx("draw", i))
+	_option("WEATHER", Weather.LABELS, func(): return settings.get_value("weather"), func(i): settings.set_value("weather", i))
 	_section("DISPLAY & CAMERA")
 	if not mobile:
 		_option("FULLSCREEN", ["OFF", "ON"], func(): return 1 if settings.get_value("fullscreen") else 0,
