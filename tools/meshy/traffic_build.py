@@ -27,6 +27,7 @@ sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import traffic_cars as T  # noqa: E402
+import face_split as FS  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 argv = sys.argv[sys.argv.index("--") + 1:]
@@ -211,22 +212,27 @@ lamp = row.get("lamps", {})
 hz = lamp.get("head_z", (0.25, 0.62))
 tz = lamp.get("tail_z", (0.25, 0.75))
 end = lamp.get("end", 0.09)                 # share of the length counted as the nose / tail
+# Lamps and glass: a face joins only when (nearly) every sample across it agrees, then specks are
+# dropped (tools/meshy/face_split.py). The old average-colour test let decimation slivers straddle
+# lamp and window edges (ragged lenses, black teeth on the paint).
+smp = FS.samples(px[..., :3], uv, ls)
+hmin = lamp.get("head_min", 0.72)
 head = (y < -L / 2 + L * end) & (nrm[:, 1] < -0.2) & (z > H * hz[0]) & (z < H * hz[1]) \
-    & (mxc > lamp.get("head_min", 0.72)) & (sat < 0.3)
+    & FS.agree(lambda c, sa, m: (m > hmin) & (sa < 0.3), smp)
 tail = (y > L / 2 - L * end) & (nrm[:, 1] > 0.2) & (z > H * tz[0]) & (z < H * tz[1]) \
-    & (r > 0.28) & (r > g * 2.0) & (r > b * 2.0)
+    & FS.agree(lambda c, sa, m: (c[:, 0] > 0.28) & (c[:, 0] > c[:, 1] * 2.0) & (c[:, 0] > c[:, 2] * 2.0), smp)
 area = np.empty(n, np.float32)
 me.polygons.foreach_get("area", area)
 # A red car's whole rear panel matches the tail colour: then keep only the brightest reds; failing
-# that, no authored lamps (CarModel adds its strips).
+# that, no authored lamps (CarModel adds strips that hug the body).
 front_a = area[(y > L / 2 - L * end) & (nrm[:, 1] > 0.2)].sum()
 if tail.any() and area[tail].sum() > 0.35 * front_a:
-    tail = tail & (r > 0.6) & (sat > 0.75)
+    tail = tail & FS.agree(lambda c, sa, m: (c[:, 0] > 0.6) & (sa > 0.75), smp)
     if area[tail].sum() > 0.35 * front_a:
         tail[:] = False
 back_a = area[(y < -L / 2 + L * end) & (nrm[:, 1] < -0.2)].sum()
 if head.any() and area[head].sum() > 0.3 * back_a:
-    head = head & (mxc > 0.88)
+    head = head & FS.agree(lambda c, sa, m: m > 0.88, smp)
     if area[head].sum() > 0.3 * back_a:
         head[:] = False
 if lamp.get("off"):
@@ -245,13 +251,19 @@ def in_boxes(raws):
 # Explicit lamp boxes (catalogue "head"/"tail" lists of F()/R()) win over the colour finder, so a car
 # whose lamp colour the finder misses (police, red cars) still gets lit lenses on both sides.
 if lamp.get("head"):
-    head = in_boxes(lamp["head"])
+    head = in_boxes(lamp["head"]) & (nrm[:, 1] < -0.2)
 if lamp.get("tail"):
-    tail = in_boxes(lamp["tail"])
+    tail = in_boxes(lamp["tail"]) & (nrm[:, 1] > 0.2)
+pairs = FS.face_pairs(me)
+min_lamp = lamp.get("min_area", 0.0006)       # m^2: smaller lit regions are specks, not lamps
+head = FS.keep_regions(head, pairs, area, min_lamp)
+tail = FS.keep_regions(tail, pairs, area, min_lamp)
 gl = row.get("glass")   # optional (z_min share of height, |x| max share of half width)
 glass = np.zeros(n, bool)
-if gl:
-    glass = (z > H * gl[0]) & (np.abs(x) < W / 2 * gl[1]) & (np.abs(nrm[:, 2]) < 0.93) & (mxc < 0.35) & (sat < 0.35)
+if gl:   # every sample across the face must be dark grey (FS.agree share 1.0), then no specks
+    glass = (z > H * gl[0]) & (np.abs(x) < W / 2 * gl[1]) & (np.abs(nrm[:, 2]) < 0.93) \
+        & FS.agree(lambda c, sa, m: (m < 0.35) & (sa < 0.35), smp, 1.0)
+    glass = FS.keep_regions(glass, pairs, area, 0.01)
 
 
 def textured(nm, metallic, rough):
@@ -289,7 +301,9 @@ idx[head] = 2
 idx[tail] = 3
 me.polygons.foreach_set("material_index", idx)
 me.update()
-print("REPORT faces glass %d head %d tail %d" % (glass.sum(), head.sum(), tail.sum()))
+print("REPORT faces glass %d head %d tail %d | head L/R %d/%d tail L/R %d/%d" % (
+    glass.sum(), head.sum(), tail.sum(), (head & (x < 0)).sum(), (head & (x > 0)).sum(),
+    (tail & (x < 0)).sum(), (tail & (x > 0)).sum()))
 ob.name = "Body" + TAG
 me.name = "Body" + TAG
 

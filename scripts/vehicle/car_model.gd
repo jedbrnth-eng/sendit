@@ -78,6 +78,7 @@ static func build(path: String, length_m: float, width_m := 0.0, height_m := 0.0
 	root.set_meta("lamp_clusters", rig.clusters)
 	_add_lamps(root, model, rig, lamps)
 	_fix_glass(model)
+	_match_baked_finish(model, rig.body_mat)
 	_add_blob_shadow(root, half)
 	_rig_wheels(root, model, pivot.transform * model.transform)
 	if paint.a > 0.0 and rig.body_mat != "":
@@ -113,38 +114,89 @@ static func is_paintable(mat_name: String) -> bool:
 
 ## One pass over a freshly built model: lamp triangles (in car space) split into head/tail meshes,
 ## per-lamp clusters for flares, which surfaces to hide, and the body material by surface area.
+## Models without authored lamps get slim strips that hug the body surface (see _hug_strip);
+## a strip that cannot sit on the body is left out rather than floated in front of it.
 static func _scan(model: Node3D, xf: Transform3D, half: Vector2, height: float) -> Dictionary:
 	var st := {Lamp.HEAD: SurfaceTool.new(), Lamp.TAIL: SurfaceTool.new()}
 	var count := {Lamp.HEAD: 0, Lamp.TAIL: 0}
 	for k in st:
 		st[k].begin(Mesh.PRIMITIVE_TRIANGLES)
 	var clusters := {}
+	var verts := {}       # cluster key -> PackedVector3Array of its lamp vertices
 	var hide: Array = []
 	var area := {}
-	_scan_node(model, model, xf, st, count, clusters, hide, area)
-	var out := {"clusters": clusters, "hide": hide, "body_mat": "", "head": null, "tail": null}
+	var tris := PackedVector3Array()   # every non-lamp triangle, car space
+	_scan_node(model, model, xf, st, count, clusters, verts, hide, area, tris)
+	var out := {"clusters": clusters, "hide": hide, "body_mat": "", "head": null, "tail": null,
+		"head_tris": count[Lamp.HEAD], "tail_tris": count[Lamp.TAIL], "strips": 0, "anchors": {},
+		"strip_verts": PackedVector3Array()}
 	for k in st:
 		if count[k] > 0:
 			out["head" if k == Lamp.HEAD else "tail"] = st[k].commit()
+	# Flare anchor: the lamp vertex nearest the cluster's centre (on the lens, so on the body).
+	for ck in verts:
+		var c: Vector3 = (clusters[ck] as AABB).get_center()
+		var best_v := c
+		var best_d := INF
+		var lv: PackedVector3Array = verts[ck]
+		for i in range(0, lv.size() - 2, 3):
+			var tc := (lv[i] + lv[i + 1] + lv[i + 2]) / 3.0  # triangle centre: on the lens surface
+			var d := Vector2(tc.x - c.x, tc.y - c.y).length_squared()
+			if d < best_d:
+				best_d = d
+				best_v = tc
+		out.anchors[ck] = best_v
 	var best := 0.0
 	for m in area:
 		if is_paintable(m) and area[m] > best:
 			best = area[m]
 			out.body_mat = m
-	# Models without authored lamps get slim strips where lamps usually sit.
+	if out.head != null and out.tail != null:
+		return out
+	var grid := _grid(tris, half)
 	var y := clampf(height * 0.42, 0.5, 1.4)
-	for side in ["l", "r"]:
-		var sx := -1.0 if side == "l" else 1.0
-		var c := Vector3(sx * half.x * 0.62, y, 0)
-		if out.tail == null:
-			clusters["t" + side] = AABB(c + Vector3(-half.x * 0.17, -0.035, half.y), Vector3(half.x * 0.34, 0.07, 0.03))
-		if out.head == null:
-			clusters["h" + side] = AABB(c + Vector3(-half.x * 0.13, -0.08, -half.y - 0.03), Vector3(half.x * 0.26, 0.06, 0.03))
+	for kind in ["h", "t"]:
+		if out["head" if kind == "h" else "tail"] != null:
+			continue
+		var sst := SurfaceTool.new()
+		sst.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var made := 0
+		for side in ["l", "r"]:
+			var sx := -1.0 if side == "l" else 1.0
+			var w := half.x * (0.26 if kind == "h" else 0.34)
+			var h := 0.06 if kind == "h" else 0.07
+			var yy := y - 0.05 if kind == "h" else y
+			var strip := PackedVector3Array()
+			for shrink in [1.0, 0.6, 0.35]:  # narrower strips fit tighter noses
+				strip = _hug_strip(tris, grid, Vector3(sx * half.x * 0.62, yy, 0), w * shrink, h, kind == "h", half)
+				if not strip.is_empty():
+					break
+			if strip.is_empty():
+				continue
+			var box := AABB(strip[0], Vector3.ZERO)
+			for i in range(0, strip.size(), 3):
+				var n := (strip[i + 1] - strip[i]).cross(strip[i + 2] - strip[i]).normalized()
+				for j in 3:
+					sst.set_normal(n)
+					sst.add_vertex(strip[i + j])
+					box = box.expand(strip[i + j])
+			out.strip_verts.append_array(strip)
+			clusters[kind + side] = box
+			var mid := strip[0]
+			for v in strip:  # the strip vertex nearest its centre: on the strip, 1 cm off the body
+				if Vector2(v.x - box.get_center().x, v.y - box.get_center().y).length() \
+						< Vector2(mid.x - box.get_center().x, mid.y - box.get_center().y).length():
+					mid = v
+			out.anchors[kind + side] = mid
+			made += 1
+		if made > 0:
+			out["head" if kind == "h" else "tail"] = sst.commit()
+			out.strips += made
 	return out
 
 
 static func _scan_node(n: Node, model: Node, xf: Transform3D, st: Dictionary, count: Dictionary,
-		clusters: Dictionary, hide: Array, area: Dictionary) -> void:
+		clusters: Dictionary, verts: Dictionary, hide: Array, area: Dictionary, tris: PackedVector3Array) -> void:
 	if n is MeshInstance3D and (n as MeshInstance3D).mesh:
 		var mi := n as MeshInstance3D
 		var nb := xf.basis.inverse().transposed()
@@ -165,7 +217,13 @@ static func _scan_node(n: Node, model: Node, xf: Transform3D, st: Dictionary, co
 			if cls == Lamp.NONE:
 				var a := 0.0
 				for t in range(0, idx.size() - 2, 3):
-					a += (xf * v[idx[t + 1]] - xf * v[idx[t]]).cross(xf * v[idx[t + 2]] - xf * v[idx[t]]).length() * 0.5
+					var p0 := xf * v[idx[t]]
+					var p1 := xf * v[idx[t + 1]]
+					var p2 := xf * v[idx[t + 2]]
+					a += (p1 - p0).cross(p2 - p0).length() * 0.5
+					tris.append(p0)
+					tris.append(p1)
+					tris.append(p2)
 				area[mname] = area.get(mname, 0.0) + a
 				continue
 			hide.append([model.get_path_to(mi), s])
@@ -183,9 +241,93 @@ static func _scan_node(n: Node, model: Node, xf: Transform3D, st: Dictionary, co
 				var ck := ("h" if k == Lamp.HEAD else "t") + ("l" if cen.x < 0.0 else "r")
 				var box := AABB(p[0], Vector3.ZERO).expand(p[1]).expand(p[2])
 				clusters[ck] = clusters[ck].merge(box) if clusters.has(ck) else box
+				if not verts.has(ck):
+					verts[ck] = PackedVector3Array()
+				verts[ck].append_array(PackedVector3Array(p))
 	for ch in n.get_children():
 		if ch is Node3D:
-			_scan_node(ch, model, xf * (ch as Node3D).transform, st, count, clusters, hide, area)
+			_scan_node(ch, model, xf * (ch as Node3D).transform, st, count, clusters, verts, hide, area, tris)
+
+
+const _CELL := 0.08
+
+
+## Triangles bucketed by (x, y) cell, only those near either end of the car (where lamps go).
+static func _grid(tris: PackedVector3Array, half: Vector2) -> Dictionary:
+	var g := {}
+	for i in range(0, tris.size() - 2, 3):
+		var a := tris[i]
+		var b := tris[i + 1]
+		var c := tris[i + 2]
+		if absf(a.z) < half.y * 0.45 and absf(b.z) < half.y * 0.45 and absf(c.z) < half.y * 0.45:
+			continue
+		var x0 := int(floor(minf(a.x, minf(b.x, c.x)) / _CELL))
+		var x1 := int(floor(maxf(a.x, maxf(b.x, c.x)) / _CELL))
+		var y0 := int(floor(minf(a.y, minf(b.y, c.y)) / _CELL))
+		var y1 := int(floor(maxf(a.y, maxf(b.y, c.y)) / _CELL))
+		for gx in range(x0, x1 + 1):
+			for gy in range(y0, y1 + 1):
+				var key := Vector2i(gx, gy)
+				if not g.has(key):
+					g[key] = PackedInt32Array()
+				g[key].append(i)
+	return g
+
+
+## Where a line along Z at (x, y) meets the body at the front (`front`) or rear end: the outermost
+## hit past 45 % of the half length. NAN when it misses.
+static func _end_z(tris: PackedVector3Array, grid: Dictionary, x: float, y: float, front: bool, half: Vector2) -> float:
+	var key := Vector2i(int(floor(x / _CELL)), int(floor(y / _CELL)))
+	if not grid.has(key):
+		return NAN
+	var from := Vector3(x, y, -50.0 if front else 50.0)
+	var dir := Vector3.BACK if front else Vector3.FORWARD
+	var best := NAN
+	for i in grid[key]:
+		var hit = Geometry3D.ray_intersects_triangle(from, dir, tris[i], tris[i + 1], tris[i + 2])
+		if hit == null:
+			continue
+		var z: float = (hit as Vector3).z
+		if absf(z) < half.y * 0.45:
+			continue
+		if is_nan(best) or (front and z < best) or (not front and z > best):
+			best = z
+	return best
+
+
+## A slim lamp strip (triangle list) that follows the body surface 1 cm proud of it, centred at
+## `c` (x, y), `w` wide and `h` tall, on the front or rear end. Empty when any part of it would
+## not sit on the body (a gap, a step deeper than 4 cm, or a surface that runs away along Z).
+static func _hug_strip(tris: PackedVector3Array, grid: Dictionary, c: Vector3, w: float, h: float,
+		front: bool, half: Vector2) -> PackedVector3Array:
+	const COLS := 8
+	var pts: Array = [[], []]
+	for row in 2:
+		var y := c.y + (h * (row - 0.5))
+		for i in COLS + 1:
+			var x := c.x - w * 0.5 + w * float(i) / COLS
+			var z := _end_z(tris, grid, x, y, front, half)
+			if is_nan(z):
+				return PackedVector3Array()
+			pts[row].append(Vector3(x, y, z + (-0.01 if front else 0.01)))
+	for row in 2:
+		for i in COLS:
+			if absf(pts[row][i].z - pts[row][i + 1].z) > 0.04:
+				return PackedVector3Array()
+	for i in COLS + 1:
+		if absf(pts[0][i].z - pts[1][i].z) > 0.04:
+			return PackedVector3Array()
+	var out := PackedVector3Array()
+	for i in COLS:
+		var a: Vector3 = pts[0][i]
+		var b: Vector3 = pts[0][i + 1]
+		var d: Vector3 = pts[1][i]
+		var e: Vector3 = pts[1][i + 1]
+		if front:
+			out.append_array(PackedVector3Array([a, d, b, b, d, e]))
+		else:
+			out.append_array(PackedVector3Array([a, b, d, b, e, d]))
+	return out
 
 
 static func _mat(name: String) -> Material:
@@ -267,7 +409,7 @@ static func _add_lamps(root: CarBody, model: Node3D, rig: Dictionary, lamps: boo
 	for kind in ["head", "tail"]:
 		var mesh: Mesh = rig[kind]
 		if mesh == null:
-			mesh = _strip_mesh(rig.clusters, kind[0])
+			continue  # no authored lamp and no strip that sits on the body: no lens at all
 		var lens := MeshInstance3D.new()
 		lens.name = kind.capitalize() + "Lamps"
 		lens.mesh = mesh
@@ -289,7 +431,7 @@ static func _add_lamps(root: CarBody, model: Node3D, rig: Dictionary, lamps: boo
 		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		f.extra_cull_margin = 8.0
 		var c := box.get_center()
-		f.position = Vector3(c.x, c.y, box.position.z if head else box.end.z)
+		f.position = rig.anchors.get(ck, Vector3(c.x, c.y, box.position.z if head else box.end.z))
 		root.add_child(f)
 		if not head:
 			root.lamp_geoms.append(f)
@@ -309,20 +451,58 @@ static func _add_lamps(root: CarBody, model: Node3D, rig: Dictionary, lamps: boo
 		root.add_child(pool)
 
 
-## Slim lamp strips for models that ship without lamp materials.
-static func _strip_mesh(clusters: Dictionary, prefix: String) -> Mesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for ck in clusters:
-		if ck[0] != prefix:
+## A lamp lens / flare may stand at most this far (m) off the body surface along the car's length.
+const LAMP_MAX_GAP := 0.04
+
+
+## Every triangle of the car's model (lamp surfaces included: a lens is part of the body) in car space.
+static func body_triangles(car: Node3D) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var pivot := car.get_node_or_null("Pivot")
+	if pivot == null:
+		return out
+	var stack: Array[Node] = [pivot]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		stack.append_array(n.get_children())
+		var mi := n as MeshInstance3D
+		if mi == null or mi.mesh == null:
 			continue
-		var b := BoxMesh.new()
-		var box: AABB = clusters[ck]
-		# Sit 1.5 cm proud of the body: a strip coplanar with the rear panel z-fights, which
-		# read as the backs of traffic cars "glitching".
-		b.size = box.size.max(Vector3(0.02, 0.02, 0.02)) + Vector3(0.03, 0.03, 0.03)
-		st.append_from(b, 0, Transform3D(Basis(), box.get_center()))
-	return st.commit()
+		var xf := _xf_to(car, mi)
+		for v in mi.mesh.get_faces():
+			out.append(xf * v)
+	return out
+
+
+## Lamp QA for a built car: authored lamp triangles, generated strips, and the gap (m) from every
+## flare anchor and every strip vertex to the nearest body surface along the car's length axis
+## (INF = nothing behind it: floating in mid air). Authored lenses are body triangles, so they sit
+## on the body by construction; their flare anchors are checked.
+static func lamp_report(car: CarBody) -> Dictionary:
+	var src: Array = car.get_meta("src")
+	var key := "%s|%.2f|%.2f|%.2f" % [src[0], src[1], src[2], src[3]]
+	var rig: Dictionary = _rigs.get(key, {})
+	var out := {"head": rig.get("head_tris", 0), "tail": rig.get("tail_tris", 0),
+		"strips": rig.get("strips", 0), "gaps": []}
+	var tris := body_triangles(car)
+	var pts: Array = (rig.get("anchors", {}) as Dictionary).values()
+	var sv: PackedVector3Array = rig.get("strip_verts", PackedVector3Array())
+	for i in range(0, sv.size(), 2):
+		pts.append(sv[i])
+	for p in pts:
+		out.gaps.append(_nearest_z_gap(tris, p))
+	return out
+
+
+## Distance along Z from `p` to the nearest body triangle crossed by the line through p (INF: none).
+static func _nearest_z_gap(tris: PackedVector3Array, p: Vector3) -> float:
+	var from := Vector3(p.x, p.y, -50.0)
+	var best := INF
+	for i in range(0, tris.size() - 2, 3):
+		var hit = Geometry3D.ray_intersects_triangle(from, Vector3.BACK, tris[i], tris[i + 1], tris[i + 2])
+		if hit != null:
+			best = minf(best, absf((hit as Vector3).z - p.z))
+	return best
 
 
 # --- wheels and paint --------------------------------------------------------------------------
@@ -414,10 +594,61 @@ static func _fix_glass(n: Node) -> void:
 		var mi := n as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
 			var m := mi.get_active_material(i)
-			if m is BaseMaterial3D and is_white_glass(m.resource_name, (m as BaseMaterial3D).albedo_color, (m as BaseMaterial3D).transparency):
+			# A textured glass material carries its own baked (dark) glass: keep it. Swapping it for flat
+			# black glass painted every face of a per-face glass split black, including the slivers that
+			# reach onto the paint (the Meshy cars' black "teeth" round the windscreen).
+			if m is BaseMaterial3D and (m as BaseMaterial3D).albedo_texture == null \
+					and is_white_glass(m.resource_name, (m as BaseMaterial3D).albedo_color, (m as BaseMaterial3D).transparency):
 				mi.set_surface_override_material(i, _mat("glass"))
 	for ch in n.get_children():
 		_fix_glass(ch)
+
+
+## Clearcoat given to every surface cut from one baked body texture (same values as CarCatalog._coat
+## puts on a garage car's paint, so all of them shade alike).
+const BAKED_COAT := 0.8
+const BAKED_COAT_ROUGH := 0.12
+
+
+## The Meshy community cars split ONE baked texture per face into paint / trim / glass (game logic
+## needs the names). When those materials carry the same texture, metallic and roughness the pipeline
+## meant them to look alike, so give them all the same clearcoat: with the coat on the paint alone,
+## every face border between paint and trim on a dark texel showed as a glossy-vs-matte sawtooth.
+static func _match_baked_finish(n: Node, body_mat: String) -> void:
+	if body_mat == "":
+		return
+	var stack: Array[Node] = [n]
+	var ref: BaseMaterial3D = null
+	var meshes: Array[MeshInstance3D] = []
+	while not stack.is_empty():
+		var c: Node = stack.pop_back()
+		stack.append_array(c.get_children())
+		var mi := c as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		meshes.append(mi)
+		for s in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(s) as BaseMaterial3D
+			if m and m.resource_name == body_mat and m.albedo_texture != null:
+				ref = m
+	if ref == null:
+		return
+	for mi in meshes:
+		for s in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(s) as BaseMaterial3D
+			if m == null or m.resource_name == body_mat or lamp_class(m.resource_name) != Lamp.NONE:
+				continue
+			if m.albedo_texture != ref.albedo_texture or not is_equal_approx(m.metallic, ref.metallic) \
+					or not is_equal_approx(m.roughness, ref.roughness):
+				continue
+			var key := "coat|%d" % m.get_instance_id()
+			if not _mats.has(key):
+				var d := m.duplicate() as BaseMaterial3D
+				d.clearcoat_enabled = true
+				d.clearcoat = BAKED_COAT
+				d.clearcoat_roughness = BAKED_COAT_ROUGH
+				_mats[key] = d
+			mi.set_surface_override_material(s, _mats[key])
 
 
 static func is_white_glass(mat_name: String, albedo: Color, transparency: int) -> bool:

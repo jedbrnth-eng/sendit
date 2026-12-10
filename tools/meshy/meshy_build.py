@@ -25,6 +25,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "blender"))
 import specs  # noqa: E402
 import common as C  # noqa: E402
+import face_split as FS  # noqa: E402
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 S = specs.load(argv)
@@ -49,8 +50,12 @@ def textured(name, metallic, roughness, coat=0.0):
 
 MATS = {
     "wrap": textured(S.PAINT_MAT, 0.35, 0.35, coat=0.6),
-    "trim": textured(S.TRIM_MAT, 0.2, 0.55),
-    "glass": textured("Glass", 0.0, 0.05),
+    # Trim shades exactly like the paint: the paint/trim split is per face, so a rougher trim drew
+    # every split edge that crosses dark texels as a grey matte sawtooth against glossy paint.
+    "trim": textured(S.TRIM_MAT, 0.35, 0.35, coat=0.6),
+    # Glass too: the baked texture already holds the dark glass, and any gloss step at a per-face
+    # border shows as a sawtooth at night, so the panes only differ by name (CarModel keeps them).
+    "glass": textured("Glass", 0.35, 0.35, coat=0.6),
     "head": C.mat("Headlight", (0.9, 0.92, 0.95), 0.0, 0.1),
     "tail": C.mat("TailLight", (0.6, 0.02, 0.02), 0.0, 0.1),
 }
@@ -86,17 +91,54 @@ x, y, z = cen[:, 0], cen[:, 1], cen[:, 2]
 ax = np.abs(x)
 
 dark = (mx < 0.13) | ((mx < 0.2) & (sat < 0.35))
-head = (y < S.HEAD["y_max"]) & (nrm[:, 1] < -0.15) & (z > S.HEAD["z"][0]) & (z < S.HEAD["z"][1]) \
-    & (ax > S.HEAD["ax"][0]) & (ax < S.HEAD["ax"][1]) & S.is_head(col, sat, mx)
-tail = (y > S.TAIL["y_min"]) & (nrm[:, 1] > 0.15) & (z > S.TAIL["z"][0]) & (z < S.TAIL["z"][1]) \
-    & (ax > S.TAIL["ax"][0]) & (ax < S.TAIL["ax"][1]) & S.is_tail(col, sat, mx)
-# Glass: the cab greenhouse above the beltline, except the roof skin (faces pointing up) and bright
-# coloured pillars. Decimation leaves big triangles that straddle window and pillar, so colour alone
-# is unreliable here; position + facing decide, colour only vetoes clearly painted faces.
+# Glass and lamps: a face joins only when (nearly) all of it agrees, then specks are dropped
+# (tools/meshy/face_split.py). The old average-colour test let decimation slivers that straddle the
+# window edge into Glass, which drew black sawtooth "teeth" over the paint.
+smp = FS.samples(tex, uv, ls)
+area = np.empty(n, np.float32)
+me.polygons.foreach_get("area", area)
+pairs = FS.face_pairs(me)
+
+
+def in_boxes(boxes):
+    m = np.zeros(n, bool)
+    for x0, x1, y0, y1, z0, z1 in boxes:
+        m |= (x >= x0) & (x <= x1) & (y >= y0) & (y <= y1) & (z >= z0) & (z <= z1)
+    return m
+
+
+def lamp(zone, pred, boxes, facing):
+    """Lamp faces: the spec's explicit boxes (both sides) if any, else the colour finder in the zone."""
+    if boxes:
+        m = in_boxes(boxes) & facing
+        if pred is not None:
+            m &= FS.agree(pred, smp, getattr(S, "LAMP_SHARE", 0.6))
+    else:
+        m = zone & facing & FS.agree(pred, smp)
+    return FS.keep_regions(m, pairs, area, getattr(S, "LAMP_MIN_AREA", 0.0006))
+
+
+head = lamp((y < S.HEAD["y_max"]) & (z > S.HEAD["z"][0]) & (z < S.HEAD["z"][1])
+            & (ax > S.HEAD["ax"][0]) & (ax < S.HEAD["ax"][1]), getattr(S, "HEAD_PRED", S.is_head),
+            getattr(S, "HEAD_BOXES", None), nrm[:, 1] < -0.15)
+tail = lamp((y > S.TAIL["y_min"]) & (z > S.TAIL["z"][0]) & (z < S.TAIL["z"][1])
+            & (ax > S.TAIL["ax"][0]) & (ax < S.TAIL["ax"][1]), getattr(S, "TAIL_PRED", S.is_tail),
+            getattr(S, "TAIL_BOXES", None), nrm[:, 1] > 0.15)
+# Glass: the cab greenhouse above the beltline, except the roof skin (faces pointing up); every
+# face must be mostly glass-coloured (default: dark AND grey; white paint is not glass).
 cab = (z > S.GLASS["z_min"]) & (y > S.GLASS["y"][0]) & (y < S.GLASS["y"][1]) & (ax < S.GLASS["ax_max"])
-glass = cab & (np.abs(nrm[:, 2]) < S.GLASS["max_up"]) & ((mx < 0.3) | (sat < 0.3))
-if hasattr(S, "is_glass"):
-    glass = cab & (np.abs(nrm[:, 2]) < S.GLASS["max_up"]) & S.is_glass(col, sat, mx)
+# (very dark texels count whatever their hue: saturation is noise at that level, and tinted glass
+# read as "coloured" left most of a windscreen matte.)
+is_glass = getattr(S, "is_glass", lambda c, sa, m: (m < 0.3) & ((sa < 0.35) | (m < 0.14)))
+glass = cab & (np.abs(nrm[:, 2]) < S.GLASS["max_up"]) & FS.agree(is_glass, smp, 0.5)
+glass = FS.keep_regions(glass, pairs, area, 0.01)
+# Grow the panes over every connected dark face of the greenhouse (no zone box cuts them: a
+# windscreen that runs below z_min used to split into glossy Glass above and matte Trim below, a
+# sawtooth of grey "teeth" at night). The texture under Glass is the baked one, so an edge face
+# that also carries a little paint keeps its paint colour; only the gloss changes.
+grow = (z > S.GLASS["z_min"] - 0.3) & (y > S.GLASS["y"][0] - 0.3) & (y < S.GLASS["y"][1] + 0.3) \
+    & (nrm[:, 2] > -0.3) & FS.agree(is_glass, smp, 0.5)   # not onto a black bonnet or tail panel
+glass = FS.dilate(glass, pairs, grow, 60)
 livery = S.is_paint(col, sat, mx)
 idx = np.ones(n, np.int32)                  # trim
 idx[livery & ~dark] = 0                     # wrap
