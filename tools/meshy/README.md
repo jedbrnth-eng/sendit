@@ -27,6 +27,32 @@ bake noise), so re-export only when something changes.
 | kaiju | text-to-image 01a17d4a-b08c-7550-bca9-62d9b13954f3 -> image-to-3D 01a17d4b-77e1-7044-b167-f5bfa45cfb84 | assets/cars/kaiju (KAIJU R, garage id "kaiju"; replaces the procedural Kaiju R, tools/blender/kaiju_r.py) |
 | cop_suv | text-to-image 01a17d72-ba75-741c-810d-00e46d6f5a1c -> image-to-3D 01a17d74-9dda-7478-b309-a652ea49e305 | assets/traffic/police_meshy/cop_suv.glb (PoliceFleet, heat 3+) |
 | cop_coupe | text-to-image 01a17d73-fb55-71bb-a0d8-03450fb52c4f -> image-to-3D 01a17d76-5a13-7694-8247-7993f5367e1a | assets/traffic/police_meshy/cop_coupe.glb (PoliceFleet, heat 4+) |
+| zenko, okari, halo, vesper | Meshy **community** models (CC0, downloaded, no credits spent); post/task/author per car in CREDITS.md and the spec docstring | assets/cars/<id> (garage) |
+
+Community models keep their own UVs and colour texture (`KEEP_UV = True` in the spec): the
+selected-to-active Cycles bake smeared white patches where a 1M-face scan and the 40k body drift
+apart, the kept atlas does not. With KEEP_UV the weld happens after the decimation. Specs start from
+`meshy_measure.py` (axles from the tyre contact patches, wheel radius, ortho renders at 160 px/m):
+
+    $B -b -P tools/meshy/meshy_measure.py -- <raw.glb> /tmp/m/<id> --length 4.6
+
+A scrub region can lower the facing threshold with `"min_dot"` (relief emblems on a grille).
+
+## Community traffic and police (no wheels rebuilt, no Cycles bake)
+
+Catalogue: `traffic_cars.py` (fictional name -> inbox slot, real length, triangle budget, badge/plate
+boxes to paint out, lamp boxes, gameplay class). One command per car:
+
+    $B -b -P tools/meshy/traffic_build.py -- ~/Projects/sendit-asset-inbox/raw/<slot>/model.glb <name> --preview /tmp/tb/<name>/p
+    python3 tools/meshy/traffic_rows.py      # TrafficManager / PoliceFleet rows for every built car
+
+It joins and welds the scan, decimates with the Meshy UVs kept, scales to metres (front -Y in
+Blender = +Z in the GLB, CarModel turns it), paints the catalogue boxes out with the colour around
+them, cuts the tyres into `WheelFL/FR/RL/RR` objects (axles from the contact patches) so CarModel
+spins them, splits Headlight/TailLight faces (colour finder or explicit boxes) and writes a GLB with
+one 1024 px JPEG (iPhone budget). Check every car's six preview views for badges before it ships;
+`tests/test_meshy_community.gd` holds the budgets (<= 25k tris, 35k for buses/trucks, <= 2.5 MB),
+the brand-word blocklist and the credit rows. Dropped models keep their row with a `drop` reason.
 
 - Step 2 works in 3D: each texel's position is baked, so a car face (left/right/front/rear) is
   flattened into a 160 px/m grid, the brand boxes are inpainted there and written back to exactly
