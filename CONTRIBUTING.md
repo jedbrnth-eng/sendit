@@ -31,13 +31,13 @@ Sound: the generated sound sets are made by `tools/audio/synth_*.py` (Python wit
 
 Gameplay probes live in `tools/probe_*.gd`; run them through `tools/run_probe.py`, which fails on a timeout, a script error or a missing completion marker (each probe's header has its command line). `tools/film_hazard_crash.gd` films a scripted shoulder-hazard crash for the demo video.
 
-Demo video (`docs/demo.mp4`, `docs/demo.webp`): the game records itself with Godot's movie writer, one shot per command, then ffmpeg cuts and joins the shots. The 0.3.1 video used a settings file with shadows, glow and draw distance on HIGH and `auto_quality=false` (so slow recording frames never step the quality down), and a fully unlocked test profile (`tools/make_maxed_profile.gd`), for example:
+Demo video (`docs/demo.mp4`, `docs/demo.webp`): the game records itself with Godot's movie writer, one shot per command, then ffmpeg cuts and joins the shots (the README preview is cut to 560 px, 15 fps and encoded with `img2webp`). The 0.4.0 video used a 1280x720 window, a settings file with shadows, glow and draw distance on HIGH, `auto_quality=false` (so slow recording frames never step the quality down) and replay off, and a fully unlocked test profile (`tools/make_maxed_profile.gd`), for example:
 ```
-godot --path . --resolution 1920x1080 --write-movie /tmp/naga/f.avi --fixed-fps 30 -- \
-  --autodrive --windowed --quit-after=2000 --settings-file=/tmp/max.cfg --profile-file=/tmp/profile.cfg \
-  --car=naga_xr --seed=5 --pursuit=240 --dist=6000 --mirrors=all
+godot --path . --resolution 1280x720 --write-movie /tmp/neon/f.avi --fixed-fps 30 -- \
+  --autodrive --windowed --no-focus-pause --quit-after=5400 --settings-file=/tmp/max.cfg --profile-file=/tmp/profile.cfg \
+  --car=blaze --seed=3 --weather=neon
 ```
-The other shots: `--screen=title --seed=11`, `--car=kaze --seed=3`, and `--car=rotor --seed=9 --pursuit=120 --dist=9000 --roadblock=900`. Keep the MP4 under about 10 MB and the README preview under about 4 MB.
+`--quit-after` counts physics frames (120 per second). The other shots: `--car=korra --seed=5 --weather=rain`, `--mode=police --car=nocturn --seed=11 --weather=clear`, `--car=solano --seed=4 --weather=dusk` (the bridge is about 64 s in), `--car=vesper --seed=9 --weather=fog`, `--screen=title --seed=11`, `--screen=modes`, `--screen=select --car=<id>` and `--screen=crate --crate-demo=car_raijin` on a fresh profile. Keep the MP4 under about 10 MB and the README preview under about 4 MB.
 
 ## Layout
 ```
