@@ -88,7 +88,8 @@ jobs:
           path: dist
       - shell: bash
         run: |
-          unzip -q dist/SendIt-Windows-x86_64.zip
+          # The windows-latest image's Git Bash no longer ships unzip (exit 127 on the 0.4.0 run): use Python.
+          python -c "import zipfile; zipfile.ZipFile('dist/SendIt-Windows-x86_64.zip').extractall()"
           python scripts/ci/smoke.py SendIt-*-Windows-x86_64/SendIt.exe
           python -m pip install --quiet pefile==2024.8.26
           python scripts/ci/check_windows_exe.py SendIt-*-Windows-x86_64/SendIt.exe
