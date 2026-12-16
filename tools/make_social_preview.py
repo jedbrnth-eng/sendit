@@ -6,6 +6,8 @@
 """Renders docs/social-preview.png (1280x640), the card GitHub shows when the repo link is shared.
 
 Upload it in the repo's Settings > Social preview (GitHub has no API for that).
+Since 0.4.0 the shipped docs/social-preview.png (and docs/banner-2x.png, the README header) is a hand-finished
+composite of a 2560x1440 HUD-free game frame; running this script replaces it with the older generated card.
 usage: python3 tools/make_social_preview.py
 """
 import sys
