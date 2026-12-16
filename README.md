@@ -1,8 +1,4 @@
-<p align="center">
-  <img src="docs/icon.png" alt="SendIt app icon" width="128">
-</p>
-
-<h1 align="center">SendIt</h1>
+<h1 align="center"><img src="docs/banner-2x.png" width="100%" alt="SendIt: the SEND IT wordmark beside the lime Voltage GT driving away down a night expressway into city traffic. Thread the gap, bank the combo. Free for Mac, Windows and Linux. Open source, Godot 4, 28 cars, 5 modes."></h1>
 
 <p align="center">
   <b>A night-highway traffic racer. Thread the gaps, chain the combo, bank it before you wreck.</b><br>
