@@ -30,7 +30,7 @@
   <sub>Rendered by the game itself (version 0.4.0, highest graphics settings, autopilot driving). The preview above is 16 seconds at 15 fps. <a href="docs/demo.mp4">Watch the 36-second video with sound</a>: it adds the title, the mode select, the new cars in the garage, a fog run and a level-up crate.</sub>
 </p>
 
-> **Status: early release (0.4.0).** New in 0.4.0: 23 new cars (28 in the garage), 79 new traffic and police models, five game modes (Endless, Police Escape, Time Attack, Zen Cruise, Daily Challenge) with contracts and achievements, level-up crates, rain, fog, dusk and neon nights, road works, tunnels, a bridge and a toll plaza, and a lot more speed and crash effects. Playable start to finish, but expect rough edges. Issues and pull requests are welcome.
+> **Status: early release (0.5.0).** New in 0.5.0: **online multiplayer** (PLAY WITH FRIENDS: Score Duel, Drag Run and Knockout for up to 8 players, live ghosts, series, ratings; see [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md)). New in 0.4.0: 23 new cars (28 in the garage), 79 new traffic and police models, five game modes (Endless, Police Escape, Time Attack, Zen Cruise, Daily Challenge) with contracts and achievements, level-up crates, rain, fog, dusk and neon nights, road works, tunnels, a bridge and a toll plaza, and a lot more speed and crash effects. Playable start to finish, but expect rough edges. Issues and pull requests are welcome.
 
 ---
 
@@ -49,7 +49,7 @@ SendIt isn't signed with a developer certificate or notarized yet, so Mac and Wi
 
 **Mac**
 1. Click **Download for Mac**. If your browser doesn't unzip `SendIt-macOS.zip`, double-click it.
-2. Open the **SendIt-0.4.0-macOS** folder inside, then drag **SendIt.app** onto **Applications** (or leave the app in that folder).
+2. Open the **SendIt-0.5.0-macOS** folder inside, then drag **SendIt.app** onto **Applications** (or leave the app in that folder).
 3. Open it. macOS will say it can't verify the app. Click **Done**, open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to SendIt, then confirm. You only do this once.
 
 **Windows**
