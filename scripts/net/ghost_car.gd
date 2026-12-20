@@ -8,7 +8,7 @@ class_name GhostCar extends Node3D
 ## police never see it. MpRace moves it from the rival's interpolated state every frame.
 ## Lights the style adds (underglow omni) are removed: ghosts must stay cheap (tools/perf.sh).
 
-const ALPHA := 0.42  # GeometryInstance3D.transparency of the body (0 = solid)
+const ALPHA := 0.3  # GeometryInstance3D.transparency of the body (0 = solid)
 
 var peer_id := 0
 var slot := 0

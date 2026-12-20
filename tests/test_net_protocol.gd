@@ -120,3 +120,15 @@ func test_room() -> void:
 	runner.check(c.size() == 1 and c.peers[1].name == "JED" and c.peers[1].ready == false and c.peers[1].slot == 7, "wire cleaned")
 	c.from_wire("junk")
 	runner.check(c.size() == 0, "junk wire: empty room")
+
+
+func test_ios_build_asks_for_local_network() -> void:
+	# iOS blocks LAN traffic without the Local Network prompt, which needs this Info.plist key.
+	var cf := ConfigFile.new()
+	runner.check(cf.load("res://export_presets.cfg") == OK, "presets load")
+	var found := false
+	for sec in cf.get_sections():
+		if String(cf.get_value(sec, "platform", "")) == "iOS":
+			var opt := sec + ".options"
+			found = String(cf.get_value(opt, "application/additional_plist_content", "")).contains("<key>NSLocalNetworkUsageDescription</key>")
+	runner.check(found, "iOS plist has NSLocalNetworkUsageDescription")

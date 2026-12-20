@@ -30,10 +30,12 @@ signal results(data: Dictionary)
 signal emote(peer_id: int, index: int)
 signal phase_changed(phase: String)
 signal note(text: String)  # joins and leaves, for the toast line
+signal go_set(at: float)  # the host's clock time of GO, once every racer has loaded
 
 const PATH := "/root/NetSession"
 const DIAL_SECS := 10.0
-const START_LEAD_S := 4.5  # START -> GO: scene reload + 3-2-1 (the countdown shows the last 3 s)
+const GO_LEAD_S := 3.6  # everyone loaded -> GO: the 3-2-1 plus a little for the message to land
+const LOAD_WAIT_S := 15.0  # GO goes ahead without a racer whose game hasn't loaded the round by then
 const KO_WAIT_S := 3.0  # host waits this long for every knockout score at a cut
 const PODIUM_AUTO_S := 25.0  # between rounds of a series the next one starts by itself
 
@@ -68,6 +70,8 @@ var _out := []  # knockout cut order (and drops)
 var _cuts_done := {}
 var _deadline := 0.0
 var _race_names := {}
+var _loaded := {}  # host: racers whose race scene is up (GO waits for them, LOAD_WAIT_S at most)
+var _start_t := 0.0
 var _welcomed := false  # client: the host's room has us in it
 var _hello_t := -1.0  # client: when we last said hello (said again until welcomed)
 
@@ -105,6 +109,9 @@ static func live(tree: SceneTree) -> bool:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# The host relays states itself (to peers whose link is still up): the engine's relay logs an
+	# error when it forwards to a peer that is disconnecting at that moment.
+	(multiplayer as SceneMultiplayer).server_relay = false
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected)
@@ -445,15 +452,33 @@ func send_state(arr: Array) -> void:
 		return
 	if _hosting:
 		for id in _live_peers():
-			_rpc_state.rpc_id(id, arr)
+			_rpc_state_of.rpc_id(id, 1, arr)
 	else:
-		_rpc_state.rpc(arr)
+		_rpc_state.rpc_id(1, arr)
 
 
+## Client -> host: our state. The host takes it and passes it on to everyone else.
 @rpc("any_peer", "call_remote", "unreliable_ordered", 1)
 func _rpc_state(arr) -> void:
+	if not _hosting:
+		return
 	var id := multiplayer.get_remote_sender_id()
 	if not room.has(id):
+		return
+	var s := NetProtocol.unpack_state(arr)
+	if s.is_empty():
+		return
+	for to in _live_peers():
+		if to != id:
+			_rpc_state_of.rpc_id(to, id, arr)
+	states_rx += 1
+	state_rx.emit(id, s)
+
+
+## Host -> client: `id`'s state (checked again here: a client trusts the host's relay, not values).
+@rpc("authority", "call_remote", "unreliable_ordered", 1)
+func _rpc_state_of(id, arr) -> void:
+	if not (id is int) or not room.has(id) or id == my_id():
 		return
 	var s := NetProtocol.unpack_state(arr)
 	if s.is_empty():
@@ -525,6 +550,10 @@ func _host_msg(from: int, kind: String, data: Dictionary) -> void:
 				if not _check_t0.has(i):
 					_check_t0[i] = host_now()
 				_try_cut(i)
+		"loaded":
+			if phase == "racing" and _racers().has(from) and float(race.go_at) < 0.0:
+				_loaded[from] = true
+				_try_go()
 		"emote":
 			var e := NetProtocol.clean_emote(data.get("e", -1))
 			var times: Array = _emote_times.get(from, [])
@@ -541,6 +570,11 @@ func _client_msg(kind: String, data: Dictionary) -> void:
 			if id is int and i is int:
 				print("MP_ELIM cut=%d out=%s" % [i, room.name_of(id).replace(" ", "_")])
 				eliminated.emit(id, i)
+		"go":
+			var at = data.get("at", -1.0)
+			if at is float and not is_nan(at) and not is_inf(at) and not race.is_empty():
+				race.go_at = float(at)
+				go_set.emit(float(at))
 		"ko_win":
 			var id = data.get("id", 0)
 			if id is int:
@@ -622,7 +656,7 @@ func start_round() -> String:
 	if LaunchArgs.has("seed"):
 		seed_v = int(LaunchArgs.get_value("seed")) + round_no - 1
 	race = {"seed": seed_v, "type": settings.type, "round": round_no, "rounds": settings.rounds,
-		"go_at": host_now() + START_LEAD_S, "racers": room.ids(),
+		"go_at": -1.0, "racers": room.ids(),
 		"round_s": float(debug.get("round_s", 0.0)), "ko_s": float(debug.get("ko_s", MpRules.KO_INTERVAL_S)),
 		"drag_m": float(debug.get("drag_m", MpRules.DRAG_M))}
 	race = clean_start(race)
@@ -632,8 +666,9 @@ func start_round() -> String:
 	_check_t0.clear()
 	_out.clear()
 	_cuts_done.clear()
-	_deadline = float(race.go_at) + MpRules.duration_s(race.type, race.racers.size(), race.round_s, race.ko_s) \
-		+ MpRules.FINAL_GRACE_S
+	_loaded.clear()
+	_start_t = host_now()
+	_deadline = INF  # set at GO
 	phase = "racing"
 	podium_left = -1.0
 	room.clear_ready()
@@ -658,6 +693,25 @@ func _rpc_start(cfg) -> void:
 		print("NET: a round started without us (joined late): next one")
 		return
 	race_start.emit(c)
+
+
+## Host: everyone still here has loaded the round (or LOAD_WAIT_S passed): set GO and tell them.
+func _try_go() -> void:
+	if phase != "racing" or float(race.go_at) >= 0.0:
+		return
+	var waiting := 0
+	for id in _racers():
+		if room.has(id) and not _loaded.has(id):
+			waiting += 1
+	if waiting > 0 and host_now() - _start_t < LOAD_WAIT_S:
+		return
+	var at := host_now() + GO_LEAD_S
+	# Results are measured in each player's own sim time, so a slow machine finishes later in real
+	# time: give it room before ranking without it.
+	var dur := MpRules.duration_s(race.type, _racers().size(), race.round_s, race.ko_s)
+	_deadline = at + dur * 1.4 + MpRules.FINAL_GRACE_S
+	print("MP_GO_SET in=%.1f s loaded=%d/%d" % [GO_LEAD_S, _loaded.size(), _racers().size()])
+	_send_msg_all("go", {"at": at})
 
 
 func _racers() -> Array:
@@ -712,6 +766,8 @@ func _maybe_finish() -> void:
 
 func _host_tick(delta: float) -> void:
 	if phase == "racing":
+		if float(race.go_at) < 0.0:
+			_try_go()
 		for i in _check_t0.keys():
 			_try_cut(int(i))
 		if host_now() > _deadline:
@@ -832,8 +888,8 @@ func fuzz() -> void:
 	var junk := [null, "x".repeat(5000), -1, 1e308, NAN, INF, [], {}, [1, 2, 3], {"a": {"b": [NAN]}},
 		Vector3(1, 2, 3), PackedByteArray([1, 2, 3])]
 	for j in junk:
-		_rpc_state.rpc(j)
-		_rpc_state.rpc([j, j, j, j, j, j, j, j, j, j])
+		_rpc_state.rpc_id(1, j)
+		_rpc_state.rpc_id(1, [j, j, j, j, j, j, j, j, j, j])
 		_rpc_msg.rpc_id(1, j, {})
 		_rpc_msg.rpc_id(1, "final", {"score": j, "dist": j})
 		_rpc_msg.rpc_id(1, "check", {"i": j, "score": j})
@@ -845,6 +901,6 @@ func fuzz() -> void:
 	for i in 200:
 		big[i] = i
 	_rpc_msg.rpc_id(1, "final", big)
-	_rpc_state.rpc([0.0, 1e9, 999.0, 0.0, 1000.0, -5, 0, 0, 0, 0])
+	_rpc_state.rpc_id(1, [0.0, 1e9, 999.0, 0.0, 1000.0, -5, 0, 0, 0, 0])
 	_rpc_msg.rpc_id(1, "info", my_info)  # back to our real name and car
 	print("MP_FUZZ sent=%d" % (junk.size() * 9 + 2))

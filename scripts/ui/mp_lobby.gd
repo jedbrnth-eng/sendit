@@ -338,6 +338,7 @@ func _build_room() -> void:
 	_type_blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_place(_type_blurb, 28, 144, 404, 170)
 	_type_b = _button(tcard, "SCORE DUEL", func(): _cycle_type(1))
+	_type_b.add_theme_font_override("font", _body)  # ◀ ▶ live in Chakra Petch, not Russo One
 	_type_b.add_theme_font_size_override("font_size", 34)
 	_place(_type_b, 20, 46, 420, 60)
 
@@ -346,6 +347,7 @@ func _build_room() -> void:
 	_place(col, x, 500, 460, 420)
 	_room.add_child(col)
 	_rounds_b = _button(col, "ROUNDS  1", func(): _cycle_rounds(1))
+	_rounds_b.add_theme_font_override("font", _body)
 	_ready_b = _button(col, "READY UP", func(): _set_ready(not _is_ready))
 	_start_b = _button(col, "START", _start)
 	_button(col, "CHANGE CAR", func(): main.call("_go", "select"))

@@ -86,6 +86,8 @@ Pick a mode first:
 - **Zen Cruise:** no police and no wreck limit, five minutes of driving.
 - **Daily Challenge:** the date picks the traffic, so everyone drives the same road that day. Your first run of the day is the ranked one.
 
+**Or race your friends online** (press `F` on the title, pad **X**, or tap PLAY WITH FRIENDS): up to 8 drivers on the same road, each other's cars as live ghosts. **Score Duel** (two minutes, top score), **Drag Run** (first to 5 km, cops out) and **Knockout** (lowest banked score is cut every 30 seconds), in series of 1, 3 or 5 rounds with a podium, a rating and head-to-head records. Mac, Windows, Linux and iPhone all play together; over the internet use a free playit.gg UDP tunnel or Tailscale. See [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md).
+
 Then drive fast down the highway and slip through the gaps between cars.
 
 - **Thread gaps.** Pass traffic above 80 km/h with a close clearance to score. The faster and tighter the pass, the more it's worth, and squeezing between two cars (a **SPLIT**) pays extra.
@@ -114,6 +116,8 @@ Your level, credits, garage and personal best are saved on your computer and sho
 | `Enter` / `Space` / `Esc` | Skip the replay |
 | `F11` or `Alt`+`Enter` | Fullscreen (saved, same as the setting) |
 | `Esc` | Pause menu during a run (resume, settings, restart, quit to title); Settings on the title screen. A run also pauses by itself when you switch to another app |
+| `F` | Title screen: PLAY WITH FRIENDS (online lobby) |
+| `1`-`4` | Online race: emotes (GG, SEND IT, TOO SLOW, NICE LINE); the d-pad too |
 | Any other key | Title screen: go to car select |
 
 **Car select and garage:** `A` `D` or arrows to change car or item, `Q` `E` to switch tabs (CAR, PAINT, WHEELS, LIGHTS, EXTRAS), `W` `S` to pick a row, `Enter` to buy or fit an item (or drive, on the CAR tab), `Space` to drive from any tab, `Esc` to go back.
@@ -206,6 +210,7 @@ It was checked with measurements (loudness, peaks, clicks) and an automatic clas
 - **Settings.** Volume (master, music, effects), weather, game-feel effects, a quality preset or separate shadows, glow and draw distance, mirrors and mirror size, replay on or off, fullscreen, field of view, starting camera and keyboard rebinding, saved to `settings.cfg`.
 - **108 traffic and police models** (sedans to fire engines, tankers and a camper van; eight police cars from patrol saloons to interceptor SUVs at heat 3 and 4) with glowing lamps and flares, rolling and steering wheels, and a synthesized engine with gears and a redline, plus recorded pass-by audio (see [Sound](#sound)).
 - **Collisions that follow the car's angle.** Contacts use rotated, body-sized boxes, so a car turned mid lane-change hits where it looks like it should, and a car you hit stays solid.
+- **Online multiplayer.** Up to 8 drivers over ENet (UDP port 24778): same seeded road, live ghost cars, a synced 3-2-1-GO, live places and a rival ticker, three race types, series points, a podium, an Elo rating and head-to-head records saved on your machine. A headless net smoke (host plus clients on one machine) runs in the gate.
 - **Smooth by design.** Physics interpolation, a camera that follows the interpolated car, ramped keyboard steering and eased lane changes, each covered by tests.
 
 ## How it works
@@ -229,7 +234,7 @@ Boot (input map, launch args, Settings) ─► Main ─► Highway (streams road
 
 ## Testing
 
-`tools/gate.sh` is the one command that matters. It imports the project, runs **451 unit tests** headless, then drives the car on autopilot for 600 frames and fails on any `SCRIPT ERROR` or `ERROR` line. CI runs it on every push and pull request; the Release workflow runs it again, exports all three platforms, and launches each exported build on its own operating system before publishing.
+`tools/gate.sh` is the one command that matters. It imports the project, runs **481 unit tests** headless, drives the car on autopilot for 600 frames, then races real headless multiplayer peers against each other over localhost (`tools/net_smoke.sh`: every peer must agree on every result), and fails on any `SCRIPT ERROR` or `ERROR` line. CI runs it on every push and pull request; the Release workflow runs it again, exports all three platforms, and launches each exported build on its own operating system before publishing.
 
 Notable tests: scoring maths and pass validity, mirror modes and per-car mirror anchors, the replay recorder (bounded memory, 30 Hz sampling, it never changes the run) and its highlight picker, Meshy model budgets (triangles, file size, our own material names, no brand words), rotated-box contacts (including the struck-car exploit), shoulder hazards, XP and credit caps, unlocks and goals, profile and settings save files (including a corrupt file), traffic and highway streaming, police rules and chase brain, handling and smoothness guarantees, audio loop import settings (a past click bug), a wheel-rig audit of every traffic model at every spin angle, and a licence check that every asset is credited.
 

@@ -407,7 +407,7 @@ func _on_crash(kmh: float) -> void:
 	camera.add_shake(clampf(kmh / 90.0, 0.3, 1.0))
 	audio.on_crash(kmh)
 	if session.is_running():
-		hud.on_wreck(mode_runner.wrecks_left_for_hud())
+		hud.on_wreck(0 if mp else mode_runner.wrecks_left_for_hud())  # online: no wreck limit
 		scorer.on_crash()
 		hud.crash_flash()
 		session.on_wreck()

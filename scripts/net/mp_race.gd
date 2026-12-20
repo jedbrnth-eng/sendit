@@ -13,7 +13,8 @@ class_name MpRace extends Node
 ##   then shows MpPodium and books rating, head-to-head and the (capped) XP on this machine.
 ## - Host gone mid-round: a toast, the round finishes alone, results from the last known numbers.
 ## Proof args: --mp-demo=N races N local bot ghosts with no network (captures, tools/perf.sh);
-## --mp-exit-after=N quits after the Nth round's results; --mp-host-quit-at=<s> (host) leaves
+## --mp-exit-after=N quits after the Nth round's results (--mp-exit-delay=<s> later, default 3);
+## --mp-host-quit-at=<s> (host) leaves
 ## mid-round. Prints MP_* lines (tools/net_smoke.sh compares them across peers).
 
 ## The START this scene was loaded for (set before the reload; survives it as a static).
@@ -90,6 +91,7 @@ func _ready() -> void:
 		ns.ended.connect(_on_ended)
 		ns.note.connect(func(t: String): hud.ticker(t, Color(1, 1, 1, 0.7)))
 		ns.race_start.connect(_on_next_start)
+		ns.send_msg.call_deferred("loaded", {})  # the host sets GO once every racer is here
 		ns.phase_changed.connect(func(ph: String):
 			if ph == "lobby" and not solo:
 				main.call("_go", "lobby"))
@@ -140,7 +142,8 @@ func _slot(id: int) -> int:
 ## Seconds until GO on the shared clock (negative once it has passed).
 func until_go() -> float:
 	if ns and not solo:
-		return float(cfg.go_at) - ns.host_now()
+		var at := float(ns.race.get("go_at", -1.0))
+		return at - ns.host_now() if at >= 0.0 else INF  # not set yet: the host waits for everyone to load
 	return _go_local - Time.get_ticks_usec() / 1_000_000.0
 
 
@@ -154,9 +157,8 @@ func _physics_process(delta: float) -> void:
 			session.start(true)
 		if session.state == RunSession.State.COUNTDOWN:
 			session.countdown_left = maxf(u, 0.0001)
-		var cn := int(ceil(u))
-		hud.set_banner("ROUND %d / %d  ·  %s  ·  GRID" % [int(cfg.get("round", 1)), int(cfg.get("rounds", 1)),
-			String(MpRules.def(type).name)] if cn > 0 else "", Color.WHITE)
+		var head := "ROUND %d / %d  ·  %s" % [int(cfg.get("round", 1)), int(cfg.get("rounds", 1)), String(MpRules.def(type).name)]
+		hud.set_banner(head + ("  ·  WAITING FOR EVERYONE TO LOAD" if is_inf(u) else "  ·  GRID"), Color.WHITE)
 	elif session.is_running():
 		elapsed += delta
 		_rules_tick()
@@ -434,8 +436,9 @@ func _on_ended(reason: String) -> void:
 	if _results_done and podium:
 		podium.host_gone(reason)
 		return
+	var u := until_go()
 	solo = true
-	_go_local = Time.get_ticks_usec() / 1_000_000.0 + until_go()
+	_go_local = Time.get_ticks_usec() / 1_000_000.0 + (u if not is_inf(u) else 3.5)
 	print("MP_HOST_LEFT %s" % reason)
 	hud.stinger("HOST LEFT", "FINISHING THE ROUND SOLO", Color(1.0, 0.55, 0.15), 1.8)
 	hud.ticker(reason, Color(1.0, 0.55, 0.15))
@@ -465,7 +468,7 @@ func on_run_over() -> void:
 		ns.send_msg("final", my_final)
 		hud.set_banner("WAITING FOR RIVALS", Color(1, 1, 1, 0.85))
 	elif demo > 0:
-		_demo_results()
+		_after(2.5, _demo_results)  # let the stinger (ELIMINATED, FINISHED) land first
 	else:
 		_solo_results()
 
@@ -521,9 +524,11 @@ func _show_podium(data: Dictionary) -> void:
 		if ns and ns.is_host():
 			ns.to_lobby())
 	main.add_child(podium)
+	if LaunchArgs.has("capture") and LaunchArgs.has("mp-podium-snap"):  # proof shot of the podium
+		_after(float(LaunchArgs.get_value("mp-podium-snap", "2.5")), func(): main.call("_snap", 90000 + _rounds_seen))
 	var exit_after := int(LaunchArgs.get_value("mp-exit-after", "0"))
 	if exit_after > 0 and (int(data.round) >= exit_after or bool(data.get("solo", false))):
-		_after(3.0, func(): main.call("_finish"))
+		_after(float(LaunchArgs.get_value("mp-exit-delay", "3")), func(): main.call("_finish"))
 	elif LaunchArgs.has("mp-autoready") and ns and not solo:
 		_after(1.0, func(): podium.set_ready(true))
 
@@ -576,6 +581,10 @@ func _book(data: Dictionary) -> Dictionary:
 	if not _assisted:
 		saved = ProfileStore.save_current() == OK and MpStore.save_current() == OK
 	out.rating_after = store.rating
+	if ns and not solo and ns.active():  # the room shows (and the next round's Elo uses) the new rating
+		var inf := ns.my_info.duplicate()
+		inf.rating = store.rating
+		ns.update_info(inf)
 	out.xp = int(outcome.xp_gained)
 	out.credits = int(outcome.credits_gained)
 	out.bonus = bonus
@@ -666,7 +675,7 @@ func _update_spectate(delta: float) -> void:
 	var target := g.global_position + Vector3(0, 3.0, 8.5)
 	_cam.global_position = _cam.global_position.lerp(target, clampf(delta * 6.0, 0.0, 1.0)) if _cam.global_position.distance_to(target) < 60.0 else target
 	_cam.look_at(g.global_position + Vector3(0, 1.0, -10.0), Vector3.UP)
-	hud.set_banner("SPECTATING  P%d  %s     ◀ ▶" % [_order.find(spectating) + 1, _name(spectating)],
+	hud.set_banner("SPECTATING  P%d  %s   ·   LEFT / RIGHT TO SWITCH" % [_order.find(spectating) + 1, _name(spectating)],
 		NetRoom.slot_color(_slot(spectating)))
 
 

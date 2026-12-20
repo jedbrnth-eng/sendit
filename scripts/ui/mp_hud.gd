@@ -105,17 +105,18 @@ func _ready() -> void:
 	_ticker = VBoxContainer.new()
 	_ticker.add_theme_constant_override("separation", 2)
 	_ticker.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(_ticker, Control.PRESET_TOP_LEFT, 64, 424, 620, 200)
+	_place(_ticker, Control.PRESET_TOP_LEFT, 64, 424, 620, 170)
 	_root.add_child(_ticker)
 
 	# Live board, right, under the clock.
+	var by := 96.0 if touch else 0.0  # touch: clear of the pause button in the top-right corner
 	var cap := _label(_root, _body, 20, Color(1, 1, 1, 0.55))
 	cap.text = "LIVE"
-	_place(cap, Control.PRESET_TOP_RIGHT, -64 - BOARD_W, 182, BOARD_W, 26)
+	_place(cap, Control.PRESET_TOP_RIGHT, -64 - BOARD_W, 182 + by, BOARD_W, 26)
 	_board = VBoxContainer.new()
 	_board.add_theme_constant_override("separation", 4)
 	_board.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(_board, Control.PRESET_TOP_RIGHT, -64 - BOARD_W, 210, BOARD_W, 8 * (ROW_H + 4))
+	_place(_board, Control.PRESET_TOP_RIGHT, -64 - BOARD_W, 210 + by, BOARD_W, 8 * (ROW_H + 4))
 	_root.add_child(_board)
 
 	# Drag progress, top centre under the combo meter.
@@ -303,23 +304,27 @@ func final_pulse(on: bool) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	var k := (0.35 + 0.35 * absf(sin(_t * PI))) if _pulse else 0.0
+	var k := (0.22 + 0.28 * absf(sin(_t * PI))) if _pulse else 0.0
 	(_edge.material as ShaderMaterial).set_shader_parameter("k", k)
 
 
 # --- emotes (touch), spectate (touch), pause overlay ------------------------------------------------
 
 func _touch_buttons() -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	_place(row, Control.PRESET_CENTER_TOP, -330, 250, 660, 64)
+	# 2x2 on the left under the ticker, above the steering pads (clear of the combo pop-ups,
+	# the live board, the pause button and the speedo).
+	var row := GridContainer.new()
+	row.columns = 2
+	row.add_theme_constant_override("h_separation", 12)
+	row.add_theme_constant_override("v_separation", 12)
+	_place(row, Control.PRESET_TOP_LEFT, 64, 596, 372, 188)
 	_root.add_child(row)
 	for i in NetProtocol.EMOTES.size():
 		var b := SettingsMenu.make_button(row, _display)
 		b.text = NetProtocol.EMOTES[i]
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(150, 60)
-		b.add_theme_font_size_override("font_size", 22)
+		b.custom_minimum_size = Vector2(180, TouchLayout.MIN_PAD)
+		b.add_theme_font_size_override("font_size", 24)
 		var idx := i
 		b.pressed.connect(func(): emote_pressed.emit(idx))
 	_spec_row = HBoxContainer.new()
@@ -327,7 +332,7 @@ func _touch_buttons() -> void:
 	_place(_spec_row, Control.PRESET_CENTER_BOTTOM, -560, -330, 1120, TouchLayout.MIN_PAD)
 	_root.add_child(_spec_row)
 	for d in [-1, 1]:
-		var b := SettingsMenu.make_button(_spec_row, _display)
+		var b := SettingsMenu.make_button(_spec_row, _body)
 		b.text = "◀" if d < 0 else "▶"
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(110, TouchLayout.MIN_PAD)
