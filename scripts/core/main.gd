@@ -28,6 +28,9 @@ extends Node3D
 ## Modes (scripts/modes/): title -> mode select (--screen=modes) -> garage -> run. --mode=<id> picks
 ## endless|police|time|zen|daily directly; ModeRunner applies the mode, RunEvents carries the juice
 ## signals (near_miss, combo_tier_changed, ...) for HUD/camera/audio.
+## Multiplayer (scripts/net/, docs/MULTIPLAYER.md): title -> F / pad X / PLAY WITH FRIENDS -> "lobby"
+## (MpLobby) -> "mp_run" (a normal run plus MpRace: ghosts, live places, synced GO) -> MpPodium.
+## --mp-host / --mp-join=host:port open the lobby directly; --mp-demo=N races N offline bot ghosts.
 
 ## Screen to open after the next scene reload (survives reload_current_scene as a static).
 static var _next_screen := ""
@@ -66,6 +69,7 @@ var _max_escape_heat := 0
 var recorder := ReplayRecorder.new()  # replay hook: passive recording for the end-of-round replay
 var events := RunEvents.new()   # modes hook: juice signals (scripts/modes/run_events.gd)
 var mode_runner: ModeRunner     # modes hook: the picked mode's rules (scripts/modes/mode_runner.gd)
+var mp: MpRace                  # multiplayer hook: the online round on the "mp_run" screen (scripts/net/)
 var _settled := {}              # modes hook: Career.settle() of this run (results card)
 var _quitting := false
 var _finished := false
@@ -91,11 +95,16 @@ func _ready() -> void:
 	if GameModes.from_args(LaunchArgs.all()) != "":  # modes hook: --mode=<id>
 		GameModes.set_current(GameModes.from_args(LaunchArgs.all()))
 	round_seed = GameModes.round_seed(GameModes.current, round_seed, DailyChallenge.today_key())
+	var mp_next := _peek_screen() == "mp_run"  # multiplayer hook: the host's seed and police rule
+	if mp_next and not MpRace.pending.is_empty():
+		round_seed = int(MpRace.pending.seed)
 	print("ROUND_SEED ", round_seed)
 	traffic.setup(player, round_seed)
 	# Police hook: cops live in traffic; added after it so chasers move after the traffic step.
 	police = PoliceManager.new()
 	police.enabled = GameModes.police_enabled(GameModes.current)  # modes hook: Zen has no police
+	if mp_next:
+		police.enabled = MpRules.police(String(MpRace.pending.get("type", LaunchArgs.get_value("mp-type", MpRules.DEFAULT))))
 	add_child(police)
 	police.setup(traffic, player, session, round_seed)
 	# Emergency-lane hazards (crash like traffic); after traffic/police so contacts see this step's moves.
@@ -177,11 +186,26 @@ func _ready() -> void:
 	GameFeel.attach(self)  # game feel: scripts/fx (reads the run, never changes scoring)
 
 
+## The screen _pick_screen will open, without consuming it.
+func _peek_screen() -> String:
+	if _next_screen != "":
+		return _next_screen
+	if LaunchArgs.has("mp-host") or LaunchArgs.has("mp-join"):
+		return "lobby"
+	if LaunchArgs.has("mp-demo"):
+		return "mp_run"
+	return String(LaunchArgs.get_value("screen", ""))
+
+
 func _pick_screen() -> String:
 	if _next_screen != "":
 		var s := _next_screen
 		_next_screen = ""
 		return s
+	if Boot.has_arg("mp-host") or Boot.has_arg("mp-join"):
+		return "lobby"
+	if Boot.has_arg("mp-demo"):
+		return "mp_run"
 	if Boot.has_arg("screen"):
 		return String(Boot.arg("screen"))
 	if Boot.has_arg("crate-demo"):
@@ -194,6 +218,8 @@ func _open(s: String) -> void:
 	session.duration_s = float(Boot.arg("run-seconds", "10" if s == "results" else "180"))
 	_assisted = Boot.has_arg("autodrive") or s == "results"
 	mode_runner.configure(s, _assisted)
+	if s != "mp_run" and s != "lobby" and s != "select" and NetSession.live(get_tree()):
+		NetSession.current(get_tree()).leave()  # left the online screens: leave the room
 	match s:
 		"title":
 			player.autopilot = Autopilot.new(traffic)
@@ -207,8 +233,9 @@ func _open(s: String) -> void:
 			audio.attract = true
 			hud.visible = false
 			var cs := CarSelect.new()
-			cs.chosen.connect(func(_id): _go("run"))
-			cs.cancelled.connect(func(): _go("modes"))
+			var online := NetSession.live(get_tree())  # multiplayer hook: CHANGE CAR returns to the lobby
+			cs.chosen.connect(func(_id): _go("lobby" if online else "run"))
+			cs.cancelled.connect(func(): _go("lobby" if online else "modes"))
 			cs.crates_requested.connect(func(): open_crates("select"))
 			add_child(cs)
 		"modes":  # modes hook: mode select over the attract world (scripts/ui/mode_select.gd)
@@ -220,6 +247,18 @@ func _open(s: String) -> void:
 			ms.chosen.connect(func(_id): _go("select"))
 			ms.cancelled.connect(func(): _go("title"))
 			add_child(ms)
+		"lobby":  # multiplayer hook: PLAY WITH FRIENDS over the attract world (scripts/ui/mp_lobby.gd)
+			player.autopilot = Autopilot.new(traffic)
+			audio.attract = true
+			hud.visible = false
+			var lb := MpLobby.new()
+			lb.main = self
+			add_child(lb)
+		"mp_run":  # multiplayer hook: rolling start; MpRace holds GO to the host's clock
+			var mp_ap := Autopilot.new(traffic)
+			mp_ap.cruise_kmh = 130.0
+			player.autopilot = mp_ap
+			mp = MpRace.attach(self, MpRace.pending)
 		"crate":  # level-up crates over their own stage (scripts/ui/crate_screen.gd)
 			player.autopilot = Autopilot.new(traffic)
 			audio.attract = true
@@ -255,7 +294,7 @@ func _go(s: String) -> void:
 func _on_state(st: RunSession.State) -> void:
 	match st:
 		RunSession.State.RUNNING:
-			if screen == "run":
+			if screen == "run" or screen == "mp_run":
 				audio.on_count(0)
 				player.autopilot = Autopilot.new(traffic) if Boot.has_arg("autodrive") else null
 		RunSession.State.RESULTS:
@@ -263,6 +302,9 @@ func _on_state(st: RunSession.State) -> void:
 
 
 func _show_results() -> void:
+	if mp:  # multiplayer hook: report to the host, spectate, then the podium
+		mp.on_run_over()
+		return
 	if _results:
 		return
 	# Time up: whatever is still live banks. (A wreck-out already wiped it.)
@@ -446,9 +488,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		or (e is InputEventAction and e.pressed)
 	if not pressed:
 		return
+	if mp and mp.handle_input(e):
+		get_viewport().set_input_as_handled()
+		return
 	match screen:
-		"modes":
-			return  # ModeSelect owns its input
+		"modes", "lobby", "mp_run":
+			return  # ModeSelect / MpLobby / MpRace + MpPodium own their input
 		"title":
 			# Mark handled first: _go() reloads the scene, after which this node has no viewport.
 			get_viewport().set_input_as_handled()
@@ -456,6 +501,8 @@ func _unhandled_input(e: InputEvent) -> void:
 				open_settings()
 			elif e.is_action_pressed("camera") and has_crates():
 				open_crates("title")
+			elif _friends_key(e):
+				_go("lobby")  # multiplayer hook: PLAY WITH FRIENDS
 			else:
 				_go("modes")  # modes hook: pick a mode, then a car
 		_:
@@ -472,6 +519,15 @@ func _unhandled_input(e: InputEvent) -> void:
 				open_crates("select")  # new car or part: land in the garage afterwards
 			elif _results and _results.ready_for_input:
 				_go("run")
+
+
+## Title: F, pad X or the touch PLAY WITH FRIENDS button opens the multiplayer lobby.
+static func _friends_key(e: InputEvent) -> bool:
+	if e is InputEventKey and (e as InputEventKey).physical_keycode == KEY_F:
+		return true
+	if e is InputEventJoypadButton and (e as InputEventJoypadButton).button_index == JOY_BUTTON_X:
+		return true
+	return e is InputEventAction and (e as InputEventAction).action == "mp_friends"
 
 
 ## Unopened level-up crates in the player's profile?
@@ -521,7 +577,7 @@ func _notification(what: int) -> void:
 		# Switching to another app: pause the player's run instead of letting it wreck out. Coming
 		# back does not resume: the player picks RESUME when ready. The app-level notification, not
 		# the window one, so a fullscreen toggle cannot trip it. --no-focus-pause: filming tools.
-		if is_inside_tree() and not _quitting and not _finished and not Boot.has_arg("no-focus-pause") \
+		if is_inside_tree() and not _quitting and not _finished and not Boot.has_arg("no-focus-pause") and mp == null \
 				and session.pauses_on_focus_loss(_assisted, is_instance_valid(_menu) or get_tree().paused):
 			open_pause()
 
@@ -591,6 +647,9 @@ func _finish(exit_code := 0) -> void:
 	if mode_runner:
 		print(mode_runner.stats_line())
 	police.release()  # police hook: sirens off before quit
+	if NetSession.live(get_tree()):  # multiplayer hook: say goodbye so the others hear it at once
+		NetSession.current(get_tree()).leave()
+	GhostCar.release()
 	set_physics_process(false)
 	# Freeze the world too: traffic kept stepping for the frames below and a gap it reported then
 	# reached the freed audio node (SCRIPT ERROR on quit).

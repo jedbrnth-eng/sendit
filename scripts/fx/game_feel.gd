@@ -28,6 +28,7 @@ var police: PoliceManager
 var screen_fx: ScreenFx
 var particles: FxParticles
 var slowmos := 0                   # proof logs / tests
+var slowmo_enabled := true         # multiplayer hook: off online (Engine.time_scale would bend the shared clock)
 var _pending := {}                 # the pass main.events just reported (filled before TrafficManager.gap reaches us)
 var _last_split := false           # GapScorer's split flag for the pass being scored right now
 var events: RunEvents
@@ -190,6 +191,8 @@ func _on_crash(kmh: float) -> void:
 
 
 func start_slowmo() -> void:
+	if not slowmo_enabled or (main != null and main.get("mp") != null):
+		return
 	slowmos += 1
 	_slow_t = 0.0
 	_since_slow = 0.0
