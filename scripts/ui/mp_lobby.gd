@@ -350,7 +350,9 @@ func _build_room() -> void:
 	_rounds_b.add_theme_font_override("font", _body)
 	_ready_b = _button(col, "READY UP", func(): _set_ready(not _is_ready))
 	_start_b = _button(col, "START", _start)
-	_button(col, "CHANGE CAR", func(): main.call("_go", "select"))
+	_button(col, "CHANGE CAR", func():
+		_set_ready(false)  # nobody starts the round while you're in the garage
+		main.call("_go", "select"))
 	_button(col, "LEAVE ROOM", _back)
 	for b in col.get_children():
 		(b as Button).custom_minimum_size = Vector2(460, TouchLayout.MIN_PAD if TouchControls.wanted() else 62)

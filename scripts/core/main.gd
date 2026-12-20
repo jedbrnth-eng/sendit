@@ -236,6 +236,10 @@ func _open(s: String) -> void:
 			var online := NetSession.live(get_tree())  # multiplayer hook: CHANGE CAR returns to the lobby
 			cs.chosen.connect(func(_id): _go("lobby" if online else "run"))
 			cs.cancelled.connect(func(): _go("lobby" if online else "modes"))
+			if online:  # the host started anyway: into the round
+				NetSession.current(get_tree()).race_start.connect(func(c: Dictionary):
+					MpRace.pending = c
+					_go("mp_run"))
 			cs.crates_requested.connect(func(): open_crates("select"))
 			add_child(cs)
 		"modes":  # modes hook: mode select over the attract world (scripts/ui/mode_select.gd)
