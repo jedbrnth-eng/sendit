@@ -94,7 +94,8 @@ static func menu_buttons(ctx: String, can_replay := false, crates := 0) -> Array
 	var crate_btn := ["CRATES (%d)" % crates, "key", KEY_C]
 	match ctx:
 		"title":
-			return ([crate_btn] if crates > 0 else []) + [["SETTINGS", "action", "pause"]]
+			# PLAY WITH FRIENDS: the title's F key (main.gd opens the multiplayer lobby).
+			return ([crate_btn] if crates > 0 else []) + [["SETTINGS", "action", "pause"], ["PLAY WITH FRIENDS", "key", KEY_F]]
 		"garage":
 			return ([crate_btn] if crates > 0 else []) + [["BACK", "key", KEY_ESCAPE], ["‹ TAB", "key", KEY_Q], ["TAB ›", "key", KEY_E],
 				["▲", "action", "ui_up"], ["▼", "action", "ui_down"], ["◀", "action", "steer_left"],
@@ -126,6 +127,6 @@ static func context(screen: String, menu_open: bool, has_results: bool, replay_p
 			return "title"
 		"select":
 			return "garage"
-		"run", "drive":
+		"run", "drive", "mp_run":
 			return "drive"
 	return "none"

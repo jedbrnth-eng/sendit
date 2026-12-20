@@ -1,13 +1,16 @@
 # AGENTS.md
 
-SendIt is a single-player night-highway arcade racer (weave through traffic, bank gap combos) in GDScript for
-Godot 4.7. No add-ons, no network code. Full launch-arg list and tooling notes: `CONTRIBUTING.md`.
+SendIt is a night-highway arcade racer (weave through traffic, bank gap combos) in GDScript for Godot 4.7, single
+player plus online races with friends (ENet, `scripts/net/`). No add-ons. Full launch-arg list and tooling notes:
+`CONTRIBUTING.md`; multiplayer: `docs/MULTIPLAYER.md`.
 
 ## Commands
 Godot 4.7 on PATH as `godot` (or set `GODOT=/path/to/godot`). Run from the repo root.
 
 - Import: `godot --headless --path . --import` (the gate does this first)
-- Gate: `tools/gate.sh` = import + unit tests + 600-frame headless autopilot smoke. Must print `GATE: PASS`.
+- Gate: `tools/gate.sh` = import + unit tests + 600-frame headless autopilot smoke + `tools/net_smoke.sh`
+  (headless host and clients on localhost, ~3 min). Must print `GATE: PASS`.
+- One net phase: `tools/net_smoke.sh duel` (phases: duel knockout drag hostleft version nohost)
 - One test group: `TESTS_ONLY=mirrors godot --headless --path . -s tests/run_tests.gd`
 - Gate contract tests: `python3 tools/test_gate.py`
 - Export isolation tests: `python3 scripts/test_export.py`
@@ -32,6 +35,9 @@ Godot 4.7 on PATH as `godot` (or set `GODOT=/path/to/godot`). Run from the repo 
 - `scripts/traffic/`, `scripts/police/`: traffic IDM + lane changes; pursuit brain and state.
 - `scripts/score/`, `scripts/progress/`: gap scorer, pass rules; XP, unlocks, profile save.
 - `scripts/ui/`, `scripts/audio/`, `scripts/replay/`, `scripts/perf/`: menus/HUD, mixer, replays, quality governor.
+- `scripts/net/`: multiplayer. `NetSession` (/root, survives reloads; host-authoritative lobby, START, ranking),
+  `MpRace` (the online round: ghosts, synced GO, HUD), wire rules in `NetProtocol`; race rules in
+  `scripts/modes/mp_rules.gd` / `mp_rating.gd`.
 - `scenes/main.tscn`: one node; everything else is built in code.
 - `tests/`: unit tests + `run_tests.gd`. `tools/`: gate, capture, probes, asset scripts.
 - `CREDITS.md`: one row per asset source.
@@ -72,5 +78,9 @@ Godot 4.7 on PATH as `godot` (or set `GODOT=/path/to/godot`). Run from the repo 
 5. Only if the exhaust flames or plate sit wrong (or the names differ), add ONE line to `CarStyle.RIG`
    (keys documented there). `tools/probe_car_materials.gd -- --car=<id>` prints materials, areas and the rig.
 Why: rigs used to be hand-written for two cars, so the garage sold paint that did nothing on seven of nine cars.
+
+- Online: clean every value off the wire in `NetProtocol` / `NetSession.clean_*`, never compare a wire Variant with
+  `== true` (mixed types are a script error; use `NetProtocol.is_true`), and keep results host-ranked from numbers
+  each player measured on their own machine. Why: `--mp-fuzz` in the net smoke sprays junk at the host.
 
 Learned something durable about this repo? Add one line here in your PR.

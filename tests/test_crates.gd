@@ -232,7 +232,10 @@ func test_fresh_profile_starts_without_crates() -> void:
 
 func test_touch_bars_offer_crates() -> void:
 	runner.check(TouchLayout.menu_buttons("title", false, 2)[0][2] == KEY_C, "title: CRATES button sends C")
-	runner.check(TouchLayout.menu_buttons("title").size() == 1, "no crates, no button")
+	var no_crates := true
+	for it in TouchLayout.menu_buttons("title"):
+		no_crates = no_crates and not String(it[0]).begins_with("CRATES")
+	runner.check(no_crates, "no crates, no button")
 	var res := TouchLayout.menu_buttons("results", true, 1)
 	runner.check(res.size() == 4 and res[2][2] == KEY_C and res[3][0] == "RUN AGAIN", "results: OPEN CRATE before RUN AGAIN")
 	runner.check(TouchLayout.menu_buttons("garage", false, 3)[0][0] == "CRATES (3)", "garage: CRATES (n)")

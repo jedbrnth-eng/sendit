@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- **Online multiplayer: PLAY WITH FRIENDS.** Press `F` on the title (pad X, or the touch button). One player hosts a room on a UDP port (default 24778), up to seven friends join by `host:port` (hostnames work, so a playit.gg tunnel or Tailscale name is fine; the last address is remembered; a wrong version is turned away with a clear message). Everyone drives the same seeded road with their own traffic and police; rivals are live ghosts (their own car and paint, see-through, a glow pool in their grid colour, a name tag with their place). GO is synced to the host's clock. Three race types: **Score Duel** (2:00, top banked score), **Drag Run** (first to 5 km, police on) and **Knockout** (lowest banked score cut every 30 s; cut drivers spectate). Series of 1, 3 or 5 rounds with 10-6-4-3-2-1 points, a podium with every driver's numbers, ready-up and an auto-start between rounds, and a rematch. Live place and gap HUD, rival ticker (lead changes, passes, wrecks, cuts), a red pulse in the final 10 s, four emotes (1-4 / d-pad / touch). Online runs don't pause (Esc shows a menu over the running race) and never end on wrecks. A host who leaves lets everyone finish the round alone; a driver who drops is DNF. Rating (Elo), rounds, wins and head-to-head per rival are kept in `multiplayer.cfg`; each round pays normal run XP plus a placing bonus capped at 1000 XP a day. See `docs/MULTIPLAYER.md`.
+- `tools/net_smoke.sh`, run by `tools/gate.sh`: real headless host and clients on 127.0.0.1 race a two-round duel (one client sending junk packets), a knockout, a drag run, a host who quits, a wrong-version join and a join to nobody; every peer must agree on every result. `--mp-demo=N` races N offline bot ghosts for captures and `tools/perf.sh`.
+- The iOS build asks for Local Network access (needed to join a friend on the same Wi-Fi).
+
 ## [0.4.0] - 2026-12-15
 
 23 new cars (28 in the garage), 79 new traffic and police models, five game modes, weather, tunnels and a bridge, level-up crates, and a lot more feel.

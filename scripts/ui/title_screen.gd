@@ -87,10 +87,40 @@ func _ready() -> void:
 			(c as Label).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			(c as Label).size_flags_vertical = Control.SIZE_FILL
 
+	# Multiplayer: F / pad X opens PLAY WITH FRIENDS (main.gd); touch has a button for it.
+	var friends := HBoxContainer.new()
+	friends.add_theme_constant_override("separation", 14)
+	_place(friends, Control.PRESET_TOP_LEFT, 152, 924, 900, 44)
+	root.add_child(friends)
+	for k in ["F", "X"]:
+		var kp := PanelContainer.new()
+		var ksb := StyleBoxFlat.new()
+		ksb.bg_color = Color(0.3, 0.88, 1.0) if k == "F" else Color(0.25, 0.45, 1.0)
+		ksb.set_corner_radius_all(6 if k == "F" else 20)
+		ksb.content_margin_left = 12
+		ksb.content_margin_right = 12
+		kp.add_theme_stylebox_override("panel", ksb)
+		kp.custom_minimum_size = Vector2(40, 40)
+		kp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		friends.add_child(kp)
+		var kl := _label(kp, display, 24, Color(0.03, 0.02, 0.07) if k == "F" else Color.WHITE)
+		kl.text = k
+		kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		kl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var fl := _label(friends, display, 32, Color(0.3, 0.88, 1.0))
+	fl.text = "PLAY WITH FRIENDS"
+	fl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	fl.size_flags_vertical = Control.SIZE_FILL
+	var fs := _label(friends, body, 22, Color(1, 1, 1, 0.55))
+	fs.text = "ONLINE  ·  UP TO 8"
+	fs.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	fs.size_flags_vertical = Control.SIZE_FILL
+
 	if TouchControls.wanted():
 		p1.text = "TAP TO START"
 		p2.visible = false
 		a.visible = false
+		friends.visible = false  # the PLAY WITH FRIENDS button sits top right (TouchLayout)
 
 	_build_progress(root, display, body, semi)
 	_build_notice(root, semi)

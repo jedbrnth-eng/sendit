@@ -129,6 +129,9 @@ func _context() -> String:
 			replay = true
 	# Results exist from time-up on (hidden during the wreck tail and the replay): no more driving.
 	var has_results: bool = results != null and is_instance_valid(results)
+	var mp = main.get("mp")  # multiplayer hook: the online podium owns the screen (its own buttons)
+	if mp != null and is_instance_valid(mp) and mp.get("podium") != null and is_instance_valid(mp.get("podium")):
+		return "none"
 	return TouchLayout.context(String(main.get("screen")), menu != null and is_instance_valid(menu),
 		has_results, replay)
 
